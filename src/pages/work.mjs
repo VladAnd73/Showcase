@@ -18,6 +18,8 @@ function facts(cs) {
   return `<dl class="facts-strip">${cs.facts.map((f) => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join('')}</dl>`;
 }
 
+const pointerHtml = (cs) => (cs.pointer ? `<p class="pointer"><a href="${esc(cs.pointer.href)}">${esc(cs.pointer.text)}</a></p>` : '');
+
 function pager(i) {
   const prev = caseStudies[i - 1];
   const next = caseStudies[i + 1];
@@ -36,7 +38,7 @@ function studyPage(ctx, cs, i) {
 <p class="context">${esc(context)}</p>
 ${facts(cs)}
 <section aria-labelledby="problem"><h2 id="problem">Problem</h2><p>${esc(cs.problem)}</p></section>
-<section aria-labelledby="approach"><h2 id="approach">Approach</h2>${cs.approach.map((p) => `<p>${esc(p)}</p>`).join('')}</section>
+<section aria-labelledby="approach"><h2 id="approach">Approach</h2>${cs.approach.map((p) => `<p>${esc(p)}</p>`).join('')}${pointerHtml(cs)}</section>
 <section aria-labelledby="result"><h2 id="result">Result</h2><p>${esc(cs.result)}</p></section>
 <section class="not-published" aria-labelledby="not-published"><h2 id="not-published">Not published</h2><p>${esc(cs.notPublished)}</p></section>
 <footer class="study-foot">
@@ -67,7 +69,7 @@ ${cs.problem}
 
 ## Approach
 
-${cs.approach.join('\n\n')}
+${cs.approach.join('\n\n')}${cs.pointer ? `\n\n[${cs.pointer.text}](${cs.pointer.href})` : ''}
 
 ## Result
 
