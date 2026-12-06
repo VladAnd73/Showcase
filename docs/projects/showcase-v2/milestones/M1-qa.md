@@ -57,3 +57,13 @@ Branch base: run 3's commit only (`git diff 644339f HEAD` touches docs and scree
 - `bash scripts/check.sh`: pass (49 tests, privacy scan, npm audit 0 high/critical).
 - `bash scripts/e2e.sh`: **FAIL**, 447 passed, 2 failed, 211 skipped. Same two tests (theme.spec.mjs:239 and :309, desktop-1440): `locator('.card-link') resolved to 6 elements` (lines 255 and 339).
 - Defect 1 (BLOCKING) still open; defect 2 (minor) unchanged. No new defects. QA has repeated this four times with no product change: converge must add a slice to fix theme.spec.mjs (target `a.card-link[href="#"]`).
+
+---
+
+# M1 QA, run 5
+
+Branch base: run 4's commit only (`git diff 644339f HEAD` touches docs and screenshots only), so product and test code are unchanged since run 1.
+
+- `bash scripts/check.sh`: pass (49 tests, privacy scan, npm audit 0 high/critical).
+- `bash scripts/e2e.sh`: **FAIL**, 447 passed, 2 failed, 211 skipped. Same two tests (theme.spec.mjs:239 and :309, desktop-1440): `locator('.card-link') resolved to 6 elements` (lines 255 and 339).
+- Defect 1 (BLOCKING) still open; defect 2 (minor) unchanged. No new defects. Fix: target `a.card-link[href="#"]` in theme.spec.mjs.
