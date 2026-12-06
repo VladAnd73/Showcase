@@ -220,6 +220,44 @@
       "nice_to_have": [
         "clickable mailto, LinkedIn and GitHub link annotations in the PDF"
       ]
+    },
+    {
+      "id": "S07",
+      "milestone": "M1",
+      "title": "Fix theme e2e: scope the .card-link locators in theme.spec.mjs to the injected sample so e2e.sh is green on main",
+      "kind": "slice",
+      "flow": "slice",
+      "after": ["S04"],
+      "touches": [
+        "test/e2e/theme.spec.mjs"
+      ],
+      "acceptance": [
+        "M1 QA defect 1 (blocking): bash scripts/e2e.sh passes with 0 failed on main; the AC-15 reduced-motion test (theme.spec.mjs:239) and the design §1/§2.4 cards test (:309) pass at desktop-1440",
+        "Every .card-link locator and querySelector in theme.spec.mjs (lines 246-340 as of 644339f: hover, .arrow transform, computed style, 44px height, underline on hover) targets the sample that addSamples() injects, via a.card-link[href=\"#\"] (or an equally unique selector); no locator in the file resolves to more than one element",
+        "The tests still prove the same S03 behaviour (AC-15 durations 0s and no transform under reduced motion; card edge and lift, 44px .card-link, underline on hover, --fs-fact mono): no assertion is removed or weakened, only the selector scope changes",
+        "Product code is unchanged: git diff against main touches only test/e2e/theme.spec.mjs (plus the slice log)"
+      ],
+      "verify": "test -f test/e2e/theme.spec.mjs && grep -q \"card-link\\[href=\" test/e2e/theme.spec.mjs && bash scripts/check.sh && bash scripts/e2e.sh",
+      "risk": "low"
+    },
+    {
+      "id": "S08",
+      "milestone": "M2",
+      "title": "Home hero fact tile: the \"about 2 h\" value stays on one line at 360 and 390",
+      "kind": "slice",
+      "flow": "slice",
+      "after": ["S07"],
+      "touches": [
+        "src/styles/main.css",
+        "test/e2e/home-facts.spec.mjs"
+      ],
+      "acceptance": [
+        "M1 QA defect 2 (minor): at 360x740 and 390x844 every home hero fact value (including \"about 2 h\") renders on one line (element height equals one line box), in both themes",
+        "No horizontal page scroll at 360/390/768/1440; the value text and numbers are unchanged (content.mjs untouched); pages.spec and theme.spec stay green",
+        "test/e2e/home-facts.spec.mjs asserts the one-line rule at 360 and 390"
+      ],
+      "verify": "test -f test/e2e/home-facts.spec.mjs && bash scripts/check.sh && bash scripts/e2e.sh",
+      "risk": "low"
     }
   ]
 }

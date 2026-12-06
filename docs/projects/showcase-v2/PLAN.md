@@ -11,7 +11,8 @@ Milestones are release lanes; each ends in a demo.
 | Lane | Foundation | Reader-visible slices |
 |------|-----------|-----------------------|
 | **M1 — CI, multi-page site, theme, case studies** (MVP) | S01 CI on every PR → S02 multi-page shell (registry, layout, site header, generic per-page e2e) | S03 theme toggle + polish ‖ S04 `/work/` + six case studies |
-| **M2 — AI agents page, CV download** | — | S05 `/ai-agents/` → S06 CV PDF (last) |
+| **M1 converge (run 2)** | — | S07 fix theme.spec `.card-link` locators (blocking, test-only) |
+| **M2 — AI agents page, CV download** | — | S05 `/ai-agents/` → S06 CV PDF (last); S08 hero fact tile one line at 360/390 |
 
 **M1 demo:** open a PR and see CI run both scripts; every page has one header; Auto/Light/Dark switches without a flash and the CSP is unchanged; `/work/` and six case studies built only from the CV, linked from the home cards.
 **M2 demo:** `/ai-agents/` explains how this site was planned and built, from a dated flow-file transcription; "Download CV (PDF, N KB)" in header, hero and contact section, with a build check that fails on a phone number, date of birth or foreign email in the PDF.
@@ -26,6 +27,8 @@ Milestones are release lanes; each ends in a demo.
 | S04 | M1 | Case studies: `/work/` + six pages from the CV, linked from home cards | slice | slice | S02 | medium |
 | S05 | M2 | AI agents page from a dated flow-file transcription | slice | slice | S04 | medium |
 | S06 | M2 | CV PDF generated at build time + PDF-text privacy check | slice | slice-deep | S05 | high |
+| S07 | M1 | Fix theme e2e: scope `.card-link` locators to the injected sample (M1 QA defect 1) | slice | slice | S04 | low |
+| S08 | M2 | Home hero fact tile stays on one line at 360/390 (M1 QA defect 2) | slice | slice | S07 | low |
 
 ## Waves and critical path (from `swary-backlog validate --all`)
 
@@ -95,6 +98,7 @@ Every slice's verify ends in `bash scripts/check.sh && bash scripts/e2e.sh` (S02
 - **D6 CV slice ships the generated PDF.** U-3 says "operator-provided original CV PDF"; U-6 (operator decision) cancels that and requires a PDF generated at build time from the public CV content. S06 follows U-6; if anything in the slice would need the original file, the slice stops and asks.
 - **D7 S06 may touch `ci.yml`.** Only to keep Node 22 if `engines.node >=22.13` needs it; S01 is long merged by then, so no overlap.
 - **D8 Spec tables are the fact oracle.** S04 and S05 content comes only from spec 5.3 and 6.x; S05 re-reads the flow files when it runs and records differences in its slice log, updating page, test and spec table together.
+- **D9 M1 converge: S07 blocking in M1, S08 in M2.** M1 QA found e2e.sh red on main (two theme.spec tests, ambiguous `.card-link` after S03 ‖ S04 merged) and a cosmetic wrap at 390. The test fix is the only thing between M1 and its goal, so it is its own one-file slice in M1; the wrap is polish and goes to M2. Waves after converge: 1 S01, 2 S02, 3 S03 S04, 4 S05 S07, 5 S06 S08; critical path still 5. See `milestones/M1-review.md`.
 
 ## Logs
 
