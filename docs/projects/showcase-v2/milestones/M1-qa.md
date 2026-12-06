@@ -87,3 +87,13 @@ Branch base: run 6's commit only; product and test code are unchanged since run 
 - `bash scripts/check.sh`: pass (49 tests, privacy scan, npm audit 0 high/critical).
 - `bash scripts/e2e.sh`: **FAIL**, 447 passed, 2 failed, 211 skipped. Same two tests (theme.spec.mjs:239 and :309, desktop-1440): `locator('.card-link') resolved to 6 elements` (lines 255 and 339).
 - Defect 1 (BLOCKING) still open; defect 2 (minor) unchanged. No new defects. Converge must add a slice that targets `a.card-link[href="#"]` in theme.spec.mjs. Further QA runs on this base add no information.
+
+---
+
+# M1 QA, run 8
+
+Branch base: run 7's commit only; product and test code are unchanged since run 1 (`git diff 644339f HEAD` outside docs is empty).
+
+- `bash scripts/check.sh`: pass (49 tests, privacy scan, npm audit 0 high/critical).
+- `bash scripts/e2e.sh`: **FAIL**, 447 passed, 2 failed, 211 skipped. Same two tests (theme.spec.mjs:239 and :309, desktop-1440): `locator('.card-link') resolved to 6 elements` (lines 255 and 339).
+- Defect 1 (BLOCKING) still open; defect 2 (minor) unchanged. No new defects. The loop is not converging: QA runs 2-8 add no information, and only a test fix (target `a.card-link[href="#"]` in theme.spec.mjs) or a product-side slice will change the result.
