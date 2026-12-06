@@ -1,0 +1,38 @@
+/* Design tokens and base styles: docs/product/design.md section 2. BUILD STEP: components and layouts. */
+:root {
+  color-scheme: light dark;
+  --bg: #FBFBF9; --surface: #FFFFFF; --surface-2: #F1F2EE;
+  --text: #1A1D21; --text-muted: #4A5361;
+  --accent: #0B6E4F; --accent-contrast: #FFFFFF; --accent-soft: #E3F1EA;
+  --border: #7A8494; --rule: #DDE0E4; --focus: var(--accent);
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  --fs-h1: clamp(2rem, 1.4rem + 2.6vw, 2.75rem);
+  --fs-h2: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
+  --fs-h3: 1.125rem; --fs-lead: 1.125rem; --fs-body: 1rem; --fs-small: 0.875rem;
+  --fs-number: clamp(1.75rem, 1.4rem + 1.4vw, 2.25rem);
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px; --sp-8: 64px; --sp-9: 96px;
+  --tap: 44px; --r-sm: 6px; --r-md: 10px; --r-pill: 999px;
+  --dur-fast: 120ms; --dur: 180ms; --ease: cubic-bezier(.2, 0, 0, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0F1419; --surface: #161C23; --surface-2: #1D252E;
+    --text: #E6E9EE; --text-muted: #A3ADBA;
+    --accent: #4CC38A; --accent-contrast: #0F1419; --accent-soft: #163428;
+    --border: #5C6776; --rule: #2A333D;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: var(--fs-body)/1.6 var(--font-sans); overflow-wrap: break-word; }
+a { color: var(--accent); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.skip-link { position: absolute; left: var(--sp-2); top: -100px; z-index: 100; padding: var(--sp-2) var(--sp-4); background: var(--accent); color: var(--accent-contrast); border-radius: var(--r-pill); }
+.skip-link:focus { top: var(--sp-2); }
+main, .site-header, .site-footer { max-width: 1200px; margin: 0 auto; padding: 0 var(--sp-4); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+}
