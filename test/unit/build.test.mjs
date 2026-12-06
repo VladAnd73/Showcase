@@ -1,0 +1,212 @@
+// Page registry, text outputs, CSS concat, layout and the dev server's directory redirect
+// (architecture 4.1–4.3, 5). Uses synthetic page modules next to the real ones.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { buildSite, loadPages, concatCss, outFile } from '../../scripts/build.mjs';
+import { content } from '../../src/content.mjs';
+import { layout } from '../../src/render/layout.mjs';
+import { pageLd } from '../../src/render/seo.mjs';
+import { indexMd } from '../../src/render/text.mjs';
+
+const SITE = 'https://example.test';
+const page = (name, mod) => ({ name, mod: { order: 50, ...mod } });
+const html = (ctx, p, extra = {}) => layout(ctx, { path: p, title: `T ${p}`, description: `D ${p}`, body: `<h1>${p}</h1>`, ...extra });
+
+/** Two synthetic areas plus the real home module, as the build would load them. */
+async function fixture() {
+  const real = await loadPages();
+  const work = page('work.mjs', {
+    order: 10,
+    nav: () => ({ href: '/work/', label: 'Case studies' }),
+    render: (ctx) => [
+      { path: '/work/', body: html(ctx, '/work/'), sitemap: true, llms: { title: 'Case studies', description: 'All six.' }, md: '# Case studies\n\nWork index.' },
+      { path: '/work/a/', body: html(ctx, '/work/a/'), sitemap: true, llms: { title: 'A', description: 'Case A.' }, md: '# A\n\nCase A text.' },
+    ],
+  });
+  const cv = page('cv.mjs', {
+    order: 30,
+    prepare: (ctx) => { ctx.cv = { href: '/cv/x.pdf', bytes: new Uint8Array([37, 80, 68, 70]), kb: 1 }; },
+    nav: (ctx) => ({ href: ctx.cv.href, label: `CV (PDF, ${ctx.cv.kb} KB)`, download: true, type: 'application/pdf' }),
+    render: (ctx) => [{ path: ctx.cv.href, body: ctx.cv.bytes, llms: { title: 'CV (PDF)', description: 'Generated CV.' } }],
+  });
+  return [...real, cv, work].sort((a, b) => a.mod.order - b.mod.order);
+}
+
+test('the real registry: home produces / and /404.html; only / is indexable', async () => {
+  const { outputs, files } = await buildSite(await loadPages(), { siteUrl: SITE });
+  assert.deepEqual(outputs.map((o) => [o.path, o.file, !!o.sitemap]), [['/', 'index.html', true], ['/404.html', '404.html', false]]);
+  for (const f of ['robots.txt', 'sitemap.xml', 'llms.txt', 'index.md', '_headers']) assert.ok(files.has(f), f);
+  const home = files.get('index.html');
+  assert.equal((home.match(/<header[ >]/g) || []).length, 1, 'one header per page');
+  assert.match(home, /<div class="identity" id="top">\s*<nav aria-label="Sections">/);
+  assert.match(home, /<a class="site-name" href="\/" aria-current="page">Vlad Andrita<\/a>/);
+  assert.match(files.get('404.html'), /<a class="site-name" href="\/">Vlad Andrita<\/a>/);
+  assert.match(files.get('404.html'), /noindex, follow/);
+});
+
+test('output paths map to files and must be unique across modules', async () => {
+  assert.equal(outFile('/'), 'index.html');
+  assert.equal(outFile('/work/agent-fleet/'), 'work/agent-fleet/index.html');
+  assert.equal(outFile('/404.html'), '404.html');
+  assert.equal(outFile('/cv/vlad-andrita-cv.pdf'), 'cv/vlad-andrita-cv.pdf');
+  for (const bad of ['work/', '/../x', '/a\\b']) assert.throws(() => outFile(bad), /invalid output path/);
+
+  const pages = await fixture();
+  const { outputs } = await buildSite(pages, { siteUrl: SITE });
+  const paths = outputs.map((o) => o.path);
+  assert.equal(new Set(paths).size, paths.length);
+
+  const dup = page('dup.mjs', { order: 99, render: (ctx) => [{ path: '/work/a/', body: html(ctx, '/work/a/') }] });
+  await assert.rejects(buildSite([...pages, dup], { siteUrl: SITE }), /duplicate output path \/work\/a\/ \(work\.mjs and dup\.mjs\)/);
+  const reserved = page('bad.mjs', { order: 99, render: () => [{ path: '/llms.txt', body: 'x' }] });
+  await assert.rejects(buildSite([...pages, reserved], { siteUrl: SITE }), /produced by the build/);
+});
+
+test('the CSP guard runs on every module\'s HTML output', async () => {
+  const inline = page('x.mjs', { render: (ctx) => [{ path: '/x/', body: html(ctx, '/x/', { body: '<script>alert(1)</script>' }) }] });
+  await assert.rejects(buildSite([inline], { siteUrl: SITE }), /inline <script>/);
+  const styled = page('y.mjs', { render: (ctx) => [{ path: '/y/', body: html(ctx, '/y/', { body: '<p style="color:red">x</p>' }) }] });
+  await assert.rejects(buildSite([styled], { siteUrl: SITE }), /style=""/);
+});
+
+test('sitemap equals the indexable outputs; 404 and the PDF are not in it', async () => {
+  const { outputs, files } = await buildSite(await fixture(), { siteUrl: SITE });
+  const locs = [...files.get('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  assert.deepEqual(locs, outputs.filter((o) => o.sitemap).map((o) => SITE + o.path));
+  assert.deepEqual(locs, [`${SITE}/`, `${SITE}/work/`, `${SITE}/work/a/`]);
+  assert.ok(!files.get('sitemap.xml').includes('404'));
+  assert.ok(!files.get('sitemap.xml').includes('.pdf'));
+  assert.equal((files.get('sitemap.xml').match(/<lastmod>2026-12-06<\/lastmod>/g) || []).length, 3);
+});
+
+test('llms.txt has one "## Pages" line per output with llms, before "## Optional"', async () => {
+  const { files } = await buildSite(await fixture(), { siteUrl: SITE });
+  const llms = files.get('llms.txt');
+  const section = llms.split('## Pages\n\n')[1].split('\n\n')[0].split('\n');
+  assert.deepEqual(section, [
+    `- [Profile](${SITE}/): ${content.seo.description}`,
+    `- [Case studies](${SITE}/work/): All six.`,
+    `- [A](${SITE}/work/a/): Case A.`,
+    `- [CV (PDF)](${SITE}/cv/x.pdf): Generated CV.`,
+  ]);
+  assert.ok(llms.indexOf('## Pages') < llms.indexOf('## Optional'));
+  assert.ok(llms.indexOf('## Languages') < llms.indexOf('## Pages'));
+});
+
+test('index.md is the v1 home markdown, then each output\'s md section in output order', async () => {
+  const { files } = await buildSite(await fixture(), { siteUrl: SITE });
+  const md = files.get('index.md');
+  assert.ok(md.startsWith('# Vlad Andrita\n'));
+  const heads = [...md.matchAll(/^# .+$/gm)].map((m) => m[0]);
+  assert.deepEqual(heads, ['# Vlad Andrita', '# Case studies', '# A']);
+  assert.ok(md.indexOf('## Languages') < md.indexOf('# Case studies'));
+  assert.ok(md.includes('# A\n\nCase A text.\n'));
+  // Without page sections, index.md is exactly the v1 file.
+  const { files: only } = await buildSite(await loadPages(), { siteUrl: SITE });
+  assert.equal(only.get('index.md'), indexMd(content));
+  assert.ok(!only.get('index.md').match(/^# (?!Vlad Andrita$)/m));
+});
+
+test('layout: one site header, nav from the modules in order, aria-current="page" on the current link', async () => {
+  const { files } = await buildSite(await fixture(), { siteUrl: SITE });
+  const work = files.get('work/index.html');
+  const header = work.match(/<header class="site-header">[\s\S]*?<\/header>/)[0];
+  assert.equal((work.match(/<header[ >]/g) || []).length, 1);
+  assert.match(header, /<a class="site-name" href="\/">Vlad Andrita<\/a>/);
+  const links = [...header.matchAll(/<li><a ([^>]*)>([^<]*)<\/a><\/li>/g)].map((m) => [m[2], m[1]]);
+  assert.deepEqual(links, [
+    ['Case studies', 'href="/work/" aria-current="page"'],
+    ['CV (PDF, 1 KB)', 'href="/cv/x.pdf" download type="application/pdf"'],
+  ]);
+  // On a case study, nothing in the header is current (exact match only); on / only the home link.
+  assert.ok(!files.get('work/a/index.html').match(/<header[\s\S]*?<\/header>/)[0].includes('aria-current'));
+  const home = files.get('index.html').match(/<header[\s\S]*?<\/header>/)[0];
+  assert.deepEqual([...home.matchAll(/aria-current="page"/g)].length, 1);
+  assert.match(home, /href="\/" aria-current="page"/);
+  // Skeleton order: skip link, header, main#content, footer.
+  const order = ['class="skip-link"', '<header class="site-header">', '<main id="content" tabindex="-1">', '<footer class="site-footer">'].map((s) => work.indexOf(s));
+  assert.ok(order.every((v, i) => v > -1 && (i === 0 || v > order[i - 1])), String(order));
+});
+
+test('layout head: canonical from path, og:type, JSON-LD only when given, scripts, mainClass', () => {
+  const ctx = { content, siteUrl: SITE, nav: [], cv: null };
+  const ld = pageLd(ctx, { type: 'Article', path: '/work/a/', name: 'A', description: 'Case A.' });
+  const doc = layout(ctx, { path: '/work/a/', title: 'A', description: 'Case A.', body: '<h1>A</h1>', jsonLd: ld, ogType: 'article', scripts: ['/assets/x.js'], mainClass: 'page-work' });
+  assert.match(doc, /<link rel="canonical" href="https:\/\/example.test\/work\/a\/">/);
+  assert.match(doc, /<meta property="og:url" content="https:\/\/example.test\/work\/a\/">/);
+  assert.match(doc, /<meta property="og:type" content="article">/);
+  assert.ok(!doc.includes('profile:first_name'));
+  assert.match(doc, /<script type="module" src="\/assets\/x.js"><\/script>\n<\/head>/);
+  assert.match(doc, /<main id="content" tabindex="-1" class="page-work">/);
+  const parsed = JSON.parse(doc.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
+  assert.equal(parsed['@type'], 'Article');
+  assert.equal(parsed.author['@id'], `${SITE}/#person`);
+  assert.equal(parsed.isPartOf.url, `${SITE}/`);
+  assert.equal(parsed.dateModified, content.updated);
+  const none = layout(ctx, { path: '/x/', title: 'X', description: 'X', body: '<h1>X</h1>' });
+  assert.ok(!none.includes('application/ld+json'));
+  assert.match(none, /<meta property="og:type" content="website">/);
+  assert.equal(pageLd(ctx, { type: 'WebPage', path: '/ai-agents/', name: 'N', description: 'D' }).about['@id'], `${SITE}/#person`);
+});
+
+test('dist/assets/main.css is main.css, then the other styles in alphabetical order', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'css-'));
+  try {
+    await writeFile(path.join(dir, 'main.css'), ':root{--a:1}\n');
+    await writeFile(path.join(dir, 'work.css'), '.page-work{}\n');
+    await writeFile(path.join(dir, 'agents.css'), '.page-agents{}\n');
+    await writeFile(path.join(dir, 'notes.txt'), 'not css');
+    assert.equal(await concatCss(dir), ':root{--a:1}\n\n/* --- agents.css --- */\n.page-agents{}\n\n/* --- work.css --- */\n.page-work{}\n');
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('main.css keeps the v1 tokens and adds the v2 tokens in light and dark', async () => {
+  const css = await concatCss();
+  const [light, rest] = css.split('@media (prefers-color-scheme: dark)');
+  const dark = rest.slice(0, rest.indexOf('\n}\n'));
+  for (const t of ['--bg', '--surface', '--surface-2', '--text', '--text-muted', '--accent', '--border', '--rule', '--dur', '--ease', '--tap']) assert.match(light, new RegExp(`${t}:`), t);
+  for (const t of ['--surface-raised', '--shadow-2', '--gate', '--gate-soft', '--note-bg']) {
+    assert.match(light, new RegExp(`${t}:`), `${t} light`);
+    assert.match(dark, new RegExp(`${t}:`), `${t} dark`);
+  }
+  assert.match(light, /--fs-fact: clamp\(1\.5rem, 1\.2rem \+ 1\.2vw, 2rem\);/);
+  assert.match(light, /--gate: #8A4B00;/);
+  assert.match(dark, /--gate: #F0B45C;/);
+});
+
+test('serve.mjs answers /x with 301 to /x/ when x/index.html exists, else 404', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'serve-'));
+  await mkdir(path.join(root, 'work'));
+  await mkdir(path.join(root, 'empty'));
+  await writeFile(path.join(root, 'work', 'index.html'), '<h1>work</h1>');
+  await writeFile(path.join(root, '404.html'), 'nf');
+  const port = 4300 + Math.floor(Math.random() * 500);
+  const srv = spawn(process.execPath, ['scripts/serve.mjs', '--root', root, '--port', String(port)], { stdio: ['ignore', 'pipe', 'inherit'] });
+  try {
+    await new Promise((resolve, reject) => {
+      srv.stdout.once('data', resolve);
+      srv.once('exit', (code) => reject(new Error(`serve.mjs exited ${code}`)));
+    });
+    const get = (p) => fetch(`http://127.0.0.1:${port}${p}`, { redirect: 'manual' });
+    let r = await get('/work');
+    assert.equal(r.status, 301);
+    assert.equal(r.headers.get('location'), '/work/');
+    assert.ok(r.headers.get('content-security-policy'));
+    r = await get('/work?a=1');
+    assert.equal(r.headers.get('location'), '/work/?a=1');
+    r = await get('/work/');
+    assert.equal(r.status, 200);
+    assert.equal(await r.text(), '<h1>work</h1>');
+    assert.equal((await get('/empty')).status, 404);
+    assert.equal((await get('/nothing')).status, 404);
+  } finally {
+    srv.kill();
+    await rm(root, { recursive: true, force: true });
+  }
+});

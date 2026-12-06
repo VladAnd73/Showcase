@@ -46,7 +46,7 @@ test('no horizontal scroll and no overflowing elements', async ({ page }) => {
 test('tap targets are at least 44px on touch viewports', async ({ page }, info) => {
   test.skip(!info.project.name.startsWith('phone'), 'phone only');
   await page.goto('/');
-  const small = await page.evaluate(() => [...document.querySelectorAll('header nav a, .btn, .chip')].filter((e) => e.offsetParent && (e.getBoundingClientRect().height < 43.5 || e.getBoundingClientRect().width < 43.5)).map((e) => e.textContent.trim()));
+  const small = await page.evaluate(() => [...document.querySelectorAll('header a, nav a, .btn, .chip')].filter((e) => e.offsetParent && (e.getBoundingClientRect().height < 43.5 || e.getBoundingClientRect().width < 43.5)).map((e) => e.textContent.trim()));
   expect(small).toEqual([]);
 });
 
@@ -173,4 +173,13 @@ test('print layout hides controls and shows bullets', async ({ page }, info) => 
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.site-header')).toBeHidden();
   await expect(page.locator('#role-homekey .role-bullets')).toBeVisible();
+});
+
+test('scroll-spy marks the section in view in the Sections nav (v2: selector nav[aria-label="Sections"])', async ({ page }) => {
+  await page.goto('/');
+  const link = page.locator('nav[aria-label="Sections"] a[href="#skills"]');
+  await page.evaluate(() => document.querySelector('#skills').scrollIntoView({ block: 'start' }));
+  await expect(link).toHaveAttribute('aria-current', 'true');
+  await expect(page.locator('nav[aria-label="Sections"] a[aria-current]')).toHaveCount(1);
+  await expect(page.locator('header.site-header a[aria-current="true"]')).toHaveCount(0);
 });

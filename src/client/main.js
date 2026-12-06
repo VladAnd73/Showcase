@@ -8,7 +8,7 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 // --- Scroll-spy: aria-current on the nav link of the section in view.
-const links = $$('header nav a[href^="#"]');
+const links = $$('nav[aria-label="Sections"] a[href^="#"]');
 const sections = links.map((a) => $(a.getAttribute('href'))).filter(Boolean);
 if ('IntersectionObserver' in window && sections.length) {
   const setCurrent = (id) => {

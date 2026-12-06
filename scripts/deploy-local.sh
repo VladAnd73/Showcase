@@ -48,7 +48,18 @@ for _ in $(seq 1 50); do
   if curl -fsS -o /dev/null "http://localhost:$PORT/" 2>/dev/null; then break; fi
   sleep 0.2
 done
-curl -fsSI "http://localhost:$PORT/" | grep -qi '^content-security-policy:' \
-  || { echo "deploy: server not answering with security headers; see $LOG_FILE" >&2; exit 1; }
+# Every <loc> in the sitemap, rewritten to the local origin: 200 + the CSP header.
+EXPECTED_CSP="$(node --input-type=module -e "import { CSP } from '$ROOT_DIR/scripts/headers.mjs'; process.stdout.write(CSP)")"
+mapfile -t LOCS < <(sed -n 's:.*<loc>\(.*\)</loc>.*:\1:p' "$DEPLOY_DIR/site/sitemap.xml")
+[[ ${#LOCS[@]} -gt 0 ]] || { echo "deploy: no <loc> in sitemap.xml" >&2; exit 1; }
+for loc in "${LOCS[@]}"; do
+  url="http://localhost:$PORT/${loc#*://*/}"
+  headers="$(curl -sS -o /dev/null -D - "$url" | tr -d '\r')" || { echo "deploy: $url not reachable; see $LOG_FILE" >&2; exit 1; }
+  status="$(head -n1 <<<"$headers" | cut -d' ' -f2)"
+  csp="$(grep -i '^content-security-policy:' <<<"$headers" | cut -d' ' -f2-)"
+  [[ "$status" == 200 ]] || { echo "deploy: $url answered $status, expected 200" >&2; exit 1; }
+  [[ "$csp" == "$EXPECTED_CSP" ]] || { echo "deploy: $url has no or a different Content-Security-Policy header; see $LOG_FILE" >&2; exit 1; }
+  echo "ok 200 + CSP  $url"
+done
 
 echo "Deployed: http://localhost:$PORT/  (files: $DEPLOY_DIR/site, log: $LOG_FILE)"

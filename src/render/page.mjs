@@ -1,8 +1,9 @@
-// Renders the single page (index.html) and the 404 page as static HTML strings.
+// Home and 404 page bodies (the shell is layout.mjs). src/pages/home.mjs turns them into outputs.
 // Rules: no inline <script> except the JSON-LD data block, no inline style attributes,
 // no inline event handlers. JS-only controls carry `hidden` + `data-js-only`.
 import { esc, cvDate, cvRange, extLink } from '../lib.mjs';
-import { head } from './seo.mjs';
+import { jsonLd } from './seo.mjs';
+import { layout } from './layout.mjs';
 
 const NAV = [
   ['ai-work', 'AI work'],
@@ -14,17 +15,6 @@ const NAV = [
 
 function nav() {
   return `<nav aria-label="Sections"><ul>${NAV.map(([id, label]) => `<li><a href="#${id}">${esc(label)}</a></li>`).join('')}</ul></nav>`;
-}
-
-function footer(content) {
-  const d = new Date(`${content.updated}T00:00:00Z`);
-  const month = d.toLocaleString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-  return `<footer class="site-footer">
-<p>Last updated: <time datetime="${esc(content.updated)}">${esc(month)}</time></p>
-<p>No cookies, no tracking.</p>
-<p><a href="/llms.txt">llms.txt</a> · <a href="/index.md">Plain-text version</a></p>
-<p>© ${d.getUTCFullYear()} ${esc(content.person.name)}</p>
-</footer>`;
 }
 
 const time = (ym) => (ym ? `<time datetime="${esc(ym)}">${esc(cvDate(ym))}</time>` : 'present');
@@ -130,23 +120,18 @@ function education(content) {
 <div><h3>Languages</h3><dl class="langs"><dt>${esc(languages.native[0])}</dt><dd>native</dd><dt>English</dt><dd><ul class="cefr">${cefr}</ul><span class="muted">CEFR levels</span></dd></dl></div></div>`;
 }
 
-export function renderIndex(content, siteUrl) {
-  const { person, contact } = content;
-  return `<!doctype html>
-<html lang="en">
-<head>
-${head(content, siteUrl, { title: content.seo.title, description: content.seo.description })}
-<script type="module" src="/assets/main.js"></script>
-</head>
-<body>
-<a class="skip-link" href="#content">Skip to content</a>
-<div class="layout">
-<header class="site-header" id="top"><div class="identity">
-<p class="site-name">${esc(person.name)}</p>
+/** Home's identity column: the in-page section nav (one site header per page, design §6). */
+export function identity() {
+  return `<div class="identity" id="top">
 ${nav()}
-</div></header>
-<main id="content" tabindex="-1">
-<section class="hero" aria-labelledby="hero-title">
+</div>
+`;
+}
+
+/** <main> contents of the home page. */
+export function homeBody(content) {
+  const { person, contact } = content;
+  return `<section class="hero" aria-labelledby="hero-title">
 <h1 id="hero-title">${esc(person.name)}</h1>
 <p class="title-line">${esc(person.title)}</p>
 <ul class="facts"><li>${esc(person.locality)}, ${esc(person.country)}</li><li>${esc(person.permit)}</li><li>QA since 2012</li></ul>
@@ -179,30 +164,45 @@ ${education(content)}
 <p><a class="email" href="mailto:${esc(contact.email)}">${esc(contact.email)}</a> <button type="button" class="btn btn-small" data-js-only data-copy-email hidden>Copy email</button> <span class="copy-status" role="status" data-copy-status></span></p>
 <p class="contact-buttons">${extLink(contact.linkedin, 'LinkedIn', 'btn')}${extLink(contact.github, 'GitHub', 'btn')}</p>
 <p class="muted">${esc(person.locality)}, ${esc(person.country)} · ${esc(person.permit)}</p>
-</section>
-</main>
-${footer(content)}
-</div>
-</body>
-</html>
-`;
+</section>`;
 }
 
-export function render404(content, siteUrl) {
-  return `<!doctype html>
-<html lang="en">
-<head>
-${head(content, siteUrl, { title: `Page not found | ${content.person.name}`, description: 'This page does not exist.', path: '/404.html', noindex: true })}
-</head>
-<body>
-<a class="skip-link" href="#content">Skip to content</a>
-<header class="site-header simple"><a class="site-name" href="/">${esc(content.person.name)}</a></header>
-<main id="content" tabindex="-1">
-<h1>Page not found</h1>
-<p><a class="btn btn-primary" href="/">Back to the profile</a></p>
-</main>
-${footer(content)}
-</body>
-</html>
-`;
+/** layout() options for / (architecture 4.2). */
+export function homePage(ctx) {
+  const { content, siteUrl } = ctx;
+  return {
+    path: '/',
+    title: content.seo.title,
+    description: content.seo.description,
+    body: homeBody(content),
+    jsonLd: jsonLd(content, siteUrl),
+    ogType: 'profile',
+    scripts: ['/assets/main.js'],
+    before: identity(),
+  };
+}
+
+/** layout() options for /404.html. */
+export function notFoundPage(ctx) {
+  return {
+    path: '/404.html',
+    title: `Page not found | ${ctx.content.person.name}`,
+    description: 'This page does not exist.',
+    body: `<h1>Page not found</h1>
+<p><a class="btn btn-primary" href="/">Back to the profile</a></p>`,
+    noindex: true,
+  };
+}
+
+const bareCtx = (content, siteUrl, nav) => ({ content, siteUrl, nav, cv: null });
+
+/** Full home document (used by unit tests; the build goes through src/pages/home.mjs). */
+export function renderIndex(content, siteUrl, nav = []) {
+  const ctx = bareCtx(content, siteUrl, nav);
+  return layout(ctx, homePage(ctx));
+}
+
+export function render404(content, siteUrl, nav = []) {
+  const ctx = bareCtx(content, siteUrl, nav);
+  return layout(ctx, notFoundPage(ctx));
 }
