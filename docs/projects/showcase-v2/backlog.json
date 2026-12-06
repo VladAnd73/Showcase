@@ -1,0 +1,225 @@
+{
+  "project": "showcase-v2",
+  "title": "Showcase v2: case studies, AI agents page, theme and polish, CV download",
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "CI, multi-page site, theme and case studies",
+      "goal": "A PR runs check.sh and e2e.sh in GitHub Actions. Every page has one site header. The reader can switch Auto/Light/Dark without a flash and without a CSP change, and can read /work/ plus six case studies built only from the public CV, linked from the home cards. All pages pass the generic SEO, CSP, axe, overflow, budget and privacy e2e at 360/390/768/1440."
+    },
+    {
+      "id": "M2",
+      "title": "AI agents page and CV download",
+      "goal": "/ai-agents/ explains the sliced agent process from a dated transcription of the flow files, with no private path, amount or profile string. The header, hero and contact section offer a CV PDF generated at build time from src/content.mjs, and check.sh fails if the PDF's text, info or links contain a phone number, a date of birth or a foreign email."
+    }
+  ],
+  "slices": [
+    {
+      "id": "S01",
+      "milestone": "M1",
+      "title": "CI: GitHub Actions runs check.sh and e2e.sh on every pull request",
+      "kind": "foundation",
+      "flow": "slice-deep",
+      "after": [],
+      "touches": [
+        ".github/**",
+        "scripts/check.sh",
+        "scripts/e2e.sh",
+        "scripts/lib.sh",
+        "playwright.config.mjs"
+      ],
+      "acceptance": [
+        "AC-1: .github/workflows/ci.yml triggers on pull_request and on push to main; top-level permissions is contents: read; there is no pull_request_target and no secret is used",
+        "AC-1: the job checks out with fetch-depth: 0, sets up Node 22 with the npm cache, runs npm ci, npx playwright install --with-deps chromium, then bash scripts/check.sh, then bash scripts/e2e.sh",
+        "AC-1: every `uses:` line is pinned to a full 40-character commit SHA with the tag in a trailing comment; the SHAs were resolved with `gh api` (the slice log lists the commands), not typed from memory",
+        "AC-1: when a step fails, the Playwright output (test-results/) is uploaded as an artifact with retention-days 7",
+        "AC-24: the PR that adds the workflow shows the CI check green; check.sh and e2e.sh still pass locally unchanged in behaviour",
+        "AC-25: no v1 test, page or script behaviour changes; any CI-only fix to a script is listed in the slice log with the reason"
+      ],
+      "verify": "test -f .github/workflows/ci.yml && grep -q 'bash scripts/check.sh' .github/workflows/ci.yml && grep -q 'bash scripts/e2e.sh' .github/workflows/ci.yml && grep -q 'fetch-depth: 0' .github/workflows/ci.yml && ! grep -q 'pull_request_target' .github/workflows/ci.yml && ! grep -nP 'uses:\\s*\\S+@(?![0-9a-f]{40}\\b)' .github/workflows/ci.yml && bash scripts/check.sh && bash scripts/e2e.sh",
+      "risk": "medium",
+      "nice_to_have": [
+        "concurrency group that cancels a superseded run on the same ref"
+      ]
+    },
+    {
+      "id": "S02",
+      "milestone": "M1",
+      "title": "Multi-page shell: page registry, shared layout with one site header, generic per-page e2e",
+      "kind": "foundation",
+      "flow": "slice-deep",
+      "after": ["S01"],
+      "touches": [
+        "scripts/build.mjs",
+        "scripts/serve.mjs",
+        "scripts/lint.mjs",
+        "scripts/deploy-local.sh",
+        "src/render/**",
+        "src/pages/home.mjs",
+        "src/client/main.js",
+        "src/styles/main.css",
+        "test/unit/build.test.mjs",
+        "test/e2e/pages.spec.mjs",
+        "test/e2e/smoke.spec.mjs",
+        "test/e2e/site.spec.mjs",
+        "test/e2e/qa.spec.mjs"
+      ],
+      "acceptance": [
+        "Architecture 4.1: scripts/build.mjs discovers every src/pages/*.mjs, runs prepare/nav/render, throws on a duplicate output path, and writes robots.txt, sitemap.xml, llms.txt (with a '## Pages' section) and index.md from the outputs; src/pages/home.mjs produces / and /404.html with the same text as v1",
+        "Architecture 4.2: every HTML page is built by layout(); home's identity column is a div, not a second header; main.js selects nav[aria-label=\"Sections\"] and the v1 scroll-spy, filter, compact view and copy-email still work",
+        "AC-2: / and /404.html have one header.site-header with the home link 'Vlad Andrita' and a nav built from page modules' nav(); the current page's link has aria-current=\"page\"; header links work with JS off",
+        "Architecture 4.3/4.4: dist/assets/main.css is main.css followed by other src/styles/*.css in alphabetical order; main.css gains --surface-raised, --shadow-2, --gate, --gate-soft, --note-bg and --fs-fact with light and dark values; no v1 token is renamed",
+        "Architecture 5: serve.mjs answers GET /x with 301 to /x/ when dist/x/index.html exists",
+        "test/unit/build.test.mjs covers: unique paths, sitemap equals indexable outputs, 404 not in sitemap, llms '## Pages' lines, index.md sections in output order, CSS concat order, aria-current in layout",
+        "test/e2e/pages.spec.mjs runs for every sitemap URL plus 404: AC-3 head and JSON-LD checks, AC-5 raw-fetch text, AC-13 CSP header byte-identical to v1 and no inline script/style/handlers and zero console CSP errors, AC-14 axe light and dark (emulated) at 390 and 1440, AC-16 no horizontal scroll at 360/390/768/1440 and 44x44 targets plus 16px body text on phones and full-page screenshots in both themes, AC-21 served-file privacy scan over every page plus llms.txt, index.md and sitemap.xml, AC-23 budgets (HTML 60 KB, CSS 30 KB, JS 10 KB)",
+        "AC-17: at 360x740 the home first viewport still shows the h1, title, 'Timisoara, Romania', the EU permit line and the Email button with the new site header above them",
+        "AC-24: deploy-local.sh curls every <loc> in dist/sitemap.xml on the local origin and asserts 200 plus the CSP header",
+        "AC-25: v1 e2e suites pass; every v1 selector changed by the header refactor is listed with its reason in the slice log; lint applies the template rules to src/pages/ and fails on an absolute /home path in src/ or scripts/build.mjs"
+      ],
+      "verify": "test -f test/e2e/pages.spec.mjs && test -f test/unit/build.test.mjs && test -f src/pages/home.mjs && test -f src/render/layout.mjs && bash scripts/check.sh && bash scripts/e2e.sh && bash scripts/deploy-local.sh",
+      "risk": "high",
+      "nice_to_have": [
+        "site footer privacy line of design 5.4"
+      ]
+    },
+    {
+      "id": "S03",
+      "milestone": "M1",
+      "title": "Theme toggle (Auto/Light/Dark, no flash, CSP unchanged) and visual polish",
+      "kind": "slice",
+      "flow": "slice-deep",
+      "after": ["S02"],
+      "touches": [
+        "src/render/layout.mjs",
+        "src/render/seo.mjs",
+        "src/client/theme-init.js",
+        "src/client/theme.js",
+        "src/styles/main.css",
+        "test/e2e/theme.spec.mjs"
+      ],
+      "acceptance": [
+        "AC-11: with JS disabled and colorScheme 'dark', the computed --bg is the dark value and the theme toggle is not visible; with 'light' it is the light value",
+        "AC-12: with JS, the header button cycles 'Theme: Auto' -> 'Theme: Light' -> 'Theme: Dark' -> 'Theme: Auto', sets or removes data-theme on <html>, announces the state in a polite live region, and the choice survives a reload and a navigation to /404.html (and to any other page in the sitemap)",
+        "AC-12: with localStorage throwing (addInitScript), the toggle still cycles for the page view and the console has no errors",
+        "AC-12: with stored 'dark' under a light system scheme, a screenshot taken right after domcontentloaded already has the dark background pixel colour (no flash); theme-init.js is a classic script in <head> before the stylesheet and is at most 0.5 KB",
+        "AC-13: the CSP string is byte-identical to v1; no inline script other than JSON-LD, no style=\"\", no inline handler; dark token values are written once (no hand-copied duplicate block)",
+        "AC-14: axe reports no serious or critical violations on / and /404.html (and every other sitemap page) with the theme set to Light and to Dark by the toggle, at 390 and 1440",
+        "AC-15: with reducedMotion 'reduce', transition-duration and animation-duration are 0s on cards, buttons and links, hover produces no transform, and scroll-behavior is auto",
+        "Design 1, 2.4, 4: header styled per design (solid --bg, 1px --rule border, wraps on phones without horizontal scroll); cards get the edge, hover lift and a styled .card-link affordance ('Read the case study ->' class used by S04); fact strips use --fs-fact mono; the toggle is at least 44x44 on phones",
+        "AC-25: v1 and pages.spec suites pass in both themes"
+      ],
+      "verify": "test -f test/e2e/theme.spec.mjs && test -f src/client/theme-init.js && test -f src/client/theme.js && bash scripts/check.sh && bash scripts/e2e.sh",
+      "risk": "high",
+      "nice_to_have": [
+        "small aria-hidden inline SVG icon (sun / moon / half circle) in the toggle",
+        "2px arrow nudge on .card-link hover"
+      ]
+    },
+    {
+      "id": "S04",
+      "milestone": "M1",
+      "title": "Case studies: /work/ index and six case-study pages from the CV, linked from the home cards",
+      "kind": "slice",
+      "flow": "slice",
+      "after": ["S02"],
+      "touches": [
+        "src/data/case-studies.mjs",
+        "src/pages/work.mjs",
+        "src/styles/work.css",
+        "src/content.mjs",
+        "src/render/page.mjs",
+        "test/unit/case-studies.test.mjs",
+        "test/unit/content.test.mjs",
+        "test/e2e/work.spec.mjs"
+      ],
+      "acceptance": [
+        "AC-6: /work/ lists the six case studies in spec 5.1 order (agent-fleet, ai-qa-loop, eval-suite, slack-assistant, heroku-to-eks, playwright-framework), each a card with title, one-line result cut from the spec 5.3 Result cell (words cut, numbers unchanged) and a link to its page; all seven URLs return 200 and are in the sitemap",
+        "AC-6: the five home AI work cards named in spec 5.1 render a .card-link 'Read the case study' link to their page; the knowledge-base card has none",
+        "AC-7: each case-study page has, in DOM order, the h1, the context line 'Homekey.ai · Senior QA Engineer – AI Agent Systems · 03/2025 – present', the fact strip (dl) when the page has figures, h2 Problem, Approach, Result, Not published, and the source line 'Source: CV, Homekey.ai role. Figures as stated on the CV.' with a link to /#role-homekey that resolves, plus previous/next links and a link to /work/",
+        "AC-8: test/unit/case-studies.test.mjs asserts per page that every digit run in Problem, Approach, Result and Not published is in that page's allowed list (spec 5.3 bold figures, plus 56 on playwright-framework; tool names such as K6 ignored) and that no company name other than the CV employers and named tools appears",
+        "AC-2/AC-3: the header gains 'Case studies' (from work.mjs nav()) with aria-current on /work/ and its children; case studies have Article JSON-LD with author = the Person @id, /work/ has CollectionPage; titles <= 70 and descriptions <= 160 chars and unique",
+        "AC-4/AC-5: llms.txt lists /work/ and the six pages under '## Pages'; index.md contains the full text of every case study; a JS-disabled browser shows every section",
+        "Content rules (spec 4): every fact matches the spec 5.3 table and the public CV; no new number, client, quote, tool or cause; no exclamation mark",
+        "Styles live only in src/styles/work.css scoped under .page-work (plus home card link markup, which uses the .card-link class owned by S03); pages.spec passes for all seven new URLs at 360/390/768/1440"
+      ],
+      "verify": "test -f test/unit/case-studies.test.mjs && test -f test/e2e/work.spec.mjs && test -f src/pages/work.mjs && bash scripts/check.sh && bash scripts/e2e.sh",
+      "risk": "medium",
+      "nice_to_have": [
+        "case-study fact strip in large mono accent type on /work/ cards too"
+      ]
+    },
+    {
+      "id": "S05",
+      "milestone": "M2",
+      "title": "AI agents page: how this site is built by agents, from a dated flow-file transcription",
+      "kind": "slice",
+      "flow": "slice",
+      "after": ["S04"],
+      "touches": [
+        "src/data/ai-agents.mjs",
+        "src/pages/ai-agents.mjs",
+        "src/styles/agents.css",
+        "scripts/privacy-scan.mjs",
+        "src/data/case-studies.mjs",
+        "src/render/page.mjs",
+        "test/unit/ai-agents.test.mjs",
+        "test/e2e/ai-agents.spec.mjs"
+      ],
+      "acceptance": [
+        "AC-9: /ai-agents/ has the spec 6.1 summary, the ordered 'How a change reaches main' list with the four stages of 6.2 (operator gates marked with the word 'Operator', not colour alone), the 6.3 steps table, h2 sections for checks (6.4), human gates and limits (6.5), problems the process is designed around (6.6) and evidence links (6.7), and the snapshot source note dated 2026-12-06",
+        "AC-9: the agent-fleet case study's Approach pointer links to /ai-agents/; the header gains 'AI agents' (from ai-agents.mjs nav()); the home page links to it",
+        "AC-10: test/unit/ai-agents.test.mjs asserts the steps data equals the 12 rows of spec 6.3 exactly; the slice re-reads the flow files in the main checkout and records any difference from spec 6 in its slice log (the page follows the files, and the test and spec table are updated to match)",
+        "AC-10: the served /ai-agents/ HTML, llms.txt and index.md contain no /home/, .local/share, ~/.local, $-amount, spending_limit, \\bsk-, \\bghp_, \\bgithub_pat_, main/opus, main/sonnet or main/haiku (asserted in ai-agents.spec.mjs and the unit test)",
+        "Architecture 4.9: privacy-scan.mjs gains a dist-only 'local-path' rule (scope 'dist') with a self-test whose positives are assembled from fragments; check.sh's self-test step proves it can fail; tracked docs and scripts that name such paths still pass",
+        "AC-3/AC-4: WebPage JSON-LD referencing the Person @id; listed in sitemap and llms.txt; full text in index.md; AC-5 every table row visible with JS off",
+        "Design 5: the stages render as a connected ordered list; the 6.3 table stacks into rows below 768 px with no horizontal page scroll; styles only in src/styles/agents.css under .page-agents; pages.spec passes for /ai-agents/ in both themes",
+        "AC-9: the two GitHub evidence links point at docs/projects/showcase-v2/PLAN.md and backlog.json on main (they return 200 once the plan PR is merged; the e2e test checks the hrefs, not the network)"
+      ],
+      "verify": "test -f test/unit/ai-agents.test.mjs && test -f test/e2e/ai-agents.spec.mjs && test -f src/pages/ai-agents.mjs && bash scripts/check.sh && bash scripts/e2e.sh",
+      "risk": "medium",
+      "nice_to_have": [
+        "desktop two-column layout with the stage list as a sticky side panel (design 5)"
+      ]
+    },
+    {
+      "id": "S06",
+      "milestone": "M2",
+      "title": "CV download: PDF generated at build time from src/content.mjs, with a PDF-text privacy check",
+      "kind": "slice",
+      "flow": "slice-deep",
+      "after": ["S05"],
+      "touches": [
+        "src/cv/**",
+        "src/pages/cv.mjs",
+        "src/render/page.mjs",
+        "scripts/pdf-scan.mjs",
+        "scripts/check.sh",
+        "scripts/headers.mjs",
+        "scripts/deploy-local.sh",
+        "package.json",
+        "package-lock.json",
+        ".npmrc",
+        ".gitignore",
+        ".github/workflows/ci.yml",
+        "test/unit/cv.test.mjs",
+        "test/e2e/cv.spec.mjs"
+      ],
+      "acceptance": [
+        "U-6/AC-20: the PDF is generated by src/cv/pdf.mjs from src/content.mjs only; no file in the repo references a .pdf under /home/ubuntu/inbox; the build reads no file outside the repo; *.pdf is in .gitignore and git ls-files '*.pdf' is empty; if anything would need the operator's original PDF, the slice stops and asks",
+        "AC-18: /cv/vlad-andrita-cv.pdf returns 200 with Content-Type application/pdf and the v1 security headers; the body starts with %PDF-; size <= 150 KB; info Title is 'Vlad Andrita – CV' and Author 'Vlad Andrita' with no other info field",
+        "AC-18: the extracted text contains the name, all 10 role titles with employers and MM/YYYY date ranges, every skill, the education entry, both languages and the allowed email",
+        "AC-18/AC-2/AC-17: a 'Download CV (PDF, N KB)' link with the real size, the download attribute and type=application/pdf appears in the site header (via cv.mjs nav()), the home hero next to Email, and the contact section; at 360x740 the hero button is in the first viewport",
+        "AC-19: check.sh runs node scripts/pdf-scan.mjs --self-test and node scripts/pdf-scan.mjs dist/cv/vlad-andrita-cv.pdf after the privacy scan; the scan uses pdfjs-dist at an exact version (a different library from the writer) on page text, info dictionary and link annotation URIs, imports the phone/dob/email rules from privacy-scan.mjs, and re-runs the phone rules with spaces, dots, dashes and brackets removed",
+        "AC-19: the self-test generates at runtime one bad PDF per rule (forbidden sample assembled from fragments, placed in text, in Title, in a link URI) and one clean PDF from cvPdf(content); every bad one fails, the clean one passes; no fixture PDF is committed",
+        "AC-22: pdf-lib 1.17.1 and pdfjs-dist 6.5.438 are exact-version devDependencies (no runtime dependencies); .npmrc omits optional deps; npm audit --audit-level=high exits 0 (if not, the slice stops and asks); engines.node is >=22.13 and CI stays on Node 22",
+        "test/unit/cv.test.mjs: building the PDF twice gives byte-identical output; size <= 150 KB; info fields are exactly Title and Author",
+        "AC-4/AC-24: llms.txt lists the PDF under '## Pages'; deploy-local.sh curls the PDF URL and asserts 200 and application/pdf"
+      ],
+      "verify": "test -f scripts/pdf-scan.mjs && test -f test/unit/cv.test.mjs && test -f test/e2e/cv.spec.mjs && test -z \"$(git ls-files '*.pdf')\" && ! git grep -nE 'inbox/[^ ]*\\.pdf' && bash scripts/check.sh && node scripts/pdf-scan.mjs dist/cv/vlad-andrita-cv.pdf && bash scripts/e2e.sh && bash scripts/deploy-local.sh",
+      "risk": "high",
+      "nice_to_have": [
+        "clickable mailto, LinkedIn and GitHub link annotations in the PDF"
+      ]
+    }
+  ]
+}
