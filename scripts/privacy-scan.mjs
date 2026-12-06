@@ -24,7 +24,7 @@ import os from 'node:os';
 
 export const ALLOWED_EMAIL = 'cv.vlad.a.causing407@passmail.net';
 // Allowed only on commit-metadata lines of git history.
-const METADATA_EMAIL = /^[\w.+-]+@users\.noreply\.github\.com$|^noreply@anthropic\.com$/i;
+const METADATA_EMAIL = /^[\w.+-]+@users\.noreply\.github\.com$|^noreply@anthropic\.com$|^noreply@github\.com$/i;
 const METADATA_LINE = /^(?:Author|Commit|Merge|AuthorDate|CommitDate):|^\s*(?:Co-Authored-By|Signed-off-by|Reviewed-by):/i;
 
 /** Digits not glued to letters/digits, so git SHAs and hashes (hex mixes letters) do not match. */

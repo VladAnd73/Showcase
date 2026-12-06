@@ -23,7 +23,8 @@ export function jsonLd(content, siteUrl) {
       url: `${siteUrl}/`,
       sameAs: [contact.github, contact.linkedin],
       knowsLanguage: ['ro', 'en'],
-      // BUILD STEP: knowsAbout (skill names), alumniOf (CollegeOrUniversity).
+      knowsAbout: content.skills.flatMap((g) => g.items.map((i) => i.name)),
+      alumniOf: content.education.map((e) => ({ '@type': 'CollegeOrUniversity', name: e.school })),
     },
   };
 }

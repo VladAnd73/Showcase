@@ -126,7 +126,7 @@ Rules (exact regexes in the file; each has positive samples in the self-test, an
 | `address-street` | street / strada / str. / bulevardul / b-dul / bd. / calea / aleea / avenue + capitalised name + number | |
 | `address-unit` | nr. / bl. / bloc / sc. / scara / ap. / apartament / et. / etaj + number | 2-letter forms need the dot |
 | `address-postal` | cod postal / postal code / zip + 4–6 digits; the quoted JSON keys streetAddress and postalCode followed by a colon | |
-| `email` | any email other than `cv.vlad.a.causing407@passmail.net` | allowlist: GitHub noreply author addresses (users.noreply.github.com domain) and the Anthropic noreply address, on commit-metadata lines (`Author:`, `Commit:`, `Co-Authored-By:`, `Signed-off-by:`) of git history only |
+| `email` | any email other than `cv.vlad.a.causing407@passmail.net` | allowlist: GitHub noreply author addresses (users.noreply.github.com domain) the GitHub web-merge committer address, and the Anthropic noreply address, on commit-metadata lines (`Author:`, `Commit:`, `Co-Authored-By:`, `Signed-off-by:`) of git history only |
 
 Hits print `file:line [rule]` with a masked sample (first 3 and last 2 characters), so the log does not re-publish a full private value. Exit code 1 on any hit. The e2e suite adds AC-24 (served files) using the same `scanText()` export.
 
@@ -191,3 +191,9 @@ Marked `BUILD STEP` in the code:
 5. `src/client/main.js`: scroll-spy, filter, compact toggle, copy email.
 6. `src/styles/main.css`: components and layouts from design.md.
 7. Unit test with the 10 expected role triples and the filter mapping table; e2e specs listed in section 7.
+
+## Build notes (build step)
+
+- Career strip: rendered as one vertical row per role at all widths (employer, dates, inline-SVG bar over a 2012..now axis; no style attributes, so CSP stays strict). This replaces the horizontal strip in design 4 because it fits 360px to 1440px with one markup and the rows are real links.
+- Desktop: the identity column holds the name and the vertical nav; the h1, contact buttons and headline tiles sit at the top of the content column (first viewport at 1440x900).
+- Filtered-out roles are shown with a "Not matching" tag and muted text colour, not opacity (opacity broke axe colour contrast).

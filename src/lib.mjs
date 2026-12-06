@@ -20,8 +20,8 @@ export function cvRange(period) {
 }
 
 /** External link attributes: every link to another origin gets noopener noreferrer. */
-export function extLink(href, text) {
-  return `<a href="${esc(href)}" rel="noopener noreferrer">${esc(text)}</a>`;
+export function extLink(href, text, cls = '') {
+  return `<a${cls ? ` class="${cls}"` : ''} href="${esc(href)}" rel="noopener noreferrer">${esc(text)}</a>`;
 }
 
 /** JSON for a <script type="application/ld+json"> block; '<' escaped so it cannot close the tag. */
