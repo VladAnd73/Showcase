@@ -3,7 +3,7 @@
 .page-work .back { margin-bottom: var(--sp-4); }
 .page-work .back a { display: inline-flex; align-items: center; min-height: var(--tap); }
 .page-work h1 { font-size: var(--fs-h1); }
-.page-work .context { margin-top: var(--sp-3); color: var(--text-muted); font-size: var(--fs-small); }
+.page-work .context { margin-top: var(--sp-3); color: var(--text-muted); }
 .page-work .lead-in { margin-top: var(--sp-3); color: var(--text-muted); }
 .page-work section { margin-top: var(--sp-6); }
 .page-work section p + p { margin-top: var(--sp-3); }
@@ -19,7 +19,7 @@
 .page-work .not-published h2 { font-size: var(--fs-small); color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: var(--sp-1); }
 
 .page-work .study-foot { margin-top: var(--sp-6); padding-top: var(--sp-4); border-top: 1px solid var(--rule); }
-.page-work .source { color: var(--text-muted); font-size: var(--fs-small); }
+.page-work .source { color: var(--text-muted); }
 .page-work .pager ul { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-3); margin-top: var(--sp-4); }
 .page-work .pager .next { margin-left: auto; text-align: right; }
 .page-work .pager a, .page-work .study-foot > p:last-child a { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); }
