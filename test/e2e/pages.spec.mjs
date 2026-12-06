@@ -44,7 +44,9 @@ for (const { path, indexable } of PAGES) {
       await expect(home).toHaveAttribute('href', '/');
       await expect(header.locator('nav[aria-label="Site"]')).toHaveCount(1);
       const links = await header.locator('a').evaluateAll((as) => as.map((a) => ({ href: a.getAttribute('href'), current: a.getAttribute('aria-current') })));
-      for (const l of links) expect(l.current, `${l.href} on ${path}`).toBe(l.href === path ? 'page' : null);
+      // A section link (/work/) is also current on its child pages.
+      const isCurrent = (href) => href === path || (href === '/work/' && path.startsWith('/work/'));
+      for (const l of links) expect(l.current, `${l.href} on ${path}`).toBe(isCurrent(l.href) ? 'page' : null);
       if (path === '/') expect(links.filter((l) => l.current === 'page').length).toBe(1);
     });
 

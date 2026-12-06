@@ -18,7 +18,8 @@ const html = (ctx, p, extra = {}) => layout(ctx, { path: p, title: `T ${p}`, des
 
 /** Two synthetic areas plus the real home module, as the build would load them. */
 async function fixture() {
-  const real = await loadPages();
+  // Only the home module is real; the synthetic work module below stands in for src/pages/work.mjs.
+  const real = (await loadPages()).filter((p) => p.name === 'home.mjs');
   const work = page('work.mjs', {
     order: 10,
     nav: () => ({ href: '/work/', label: 'Case studies' }),
@@ -36,9 +37,10 @@ async function fixture() {
   return [...real, cv, work].sort((a, b) => a.mod.order - b.mod.order);
 }
 
-test('the real registry: home produces / and /404.html; only / is indexable', async () => {
+test('the real registry: home and work outputs; 404 is not indexable', async () => {
   const { outputs, files } = await buildSite(await loadPages(), { siteUrl: SITE });
-  assert.deepEqual(outputs.map((o) => [o.path, o.file, !!o.sitemap]), [['/', 'index.html', true], ['/404.html', '404.html', false]]);
+  const real = outputs.map((o) => [o.path, !!o.sitemap]);
+  for (const e of [['/', true], ['/404.html', false], ['/work/', true], ['/work/agent-fleet/', true]]) assert.deepEqual(real.find((r) => r[0] === e[0]), e);
   for (const f of ['robots.txt', 'sitemap.xml', 'llms.txt', 'index.md', '_headers']) assert.ok(files.has(f), f);
   const home = files.get('index.html');
   assert.equal((home.match(/<header[ >]/g) || []).length, 1, 'one header per page');
@@ -106,7 +108,9 @@ test('index.md is the v1 home markdown, then each output\'s md section in output
   assert.ok(md.indexOf('## Languages') < md.indexOf('# Case studies'));
   assert.ok(md.includes('# A\n\nCase A text.\n'));
   // Without page sections, index.md is exactly the v1 file.
-  const { files: only } = await buildSite(await loadPages(), { siteUrl: SITE });
+  assert.equal(indexMd(content, []), indexMd(content));
+  const home = (await loadPages()).filter((p) => p.name === 'home.mjs');
+  const { files: only } = await buildSite(home, { siteUrl: SITE });
   assert.equal(only.get('index.md'), indexMd(content));
   assert.ok(!only.get('index.md').match(/^# (?!Vlad Andrita$)/m));
 });

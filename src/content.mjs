@@ -54,24 +54,28 @@ export const content = {
   aiWork: [
     {
       title: 'Agent fleet',
+      caseStudy: 'agent-fleet',
       text: 'Designed, directed and reviewed a self-hosted fleet of Claude Code agents across 7 projects, running up to 8 isolated workers in parallel.',
       bold: ['7 projects', '8 isolated workers'],
       tags: ['Claude Code'],
     },
     {
       title: 'Multi-role AI QA loop',
+      caseStudy: 'ai-qa-loop',
       text: 'Designed a multi-role AI QA loop that takes a feature from start to tested in about 2 hours, with a PR open and bugs filed.',
       bold: ['about 2 hours'],
       tags: ['AI agents'],
     },
     {
       title: 'Eval suite for the agent harness',
+      caseStudy: 'eval-suite',
       text: 'Built an eval suite for the agent harness, so prompt and skill changes are checked for regressions even though agent output is non-deterministic.',
       bold: [],
       tags: ['evals'],
     },
     {
       title: 'Slack AI assistant',
+      caseStudy: 'slack-assistant',
       text: 'Built an AI assistant that answers customer-success and business-operations questions in Slack against real code and production data. 65 questions answered in 9 weeks, ~20 min median to a checked answer, 56 bugs filed, over half already fixed.',
       bold: ['65 questions answered in 9 weeks', '~20 min', '56 bugs filed'],
       tags: ['Slack'],
@@ -84,6 +88,7 @@ export const content = {
     },
     {
       title: 'Test framework for people and agents',
+      caseStudy: 'playwright-framework',
       text: 'Built the Playwright/TypeScript test framework (POM) used by the team and the agents; 111 spec files, every test proven able to fail.',
       bold: ['111 spec files'],
       tags: ['Playwright', 'TypeScript'],
