@@ -16,7 +16,8 @@
 //   - binary files (contain a NUL byte) are skipped, except PNG text chunks, which are scanned
 //   - git history: `git log --all -p` (diffs and messages), all rules; commit-metadata
 //     lines (Author:, Commit:, Co-Authored-By:, Signed-off-by:) may carry noreply addresses only
-//   - build output (dist/), all rules
+//   - build output (dist/), all rules, plus the dist-only rules (scope: 'dist', e.g. local-path):
+//     docs and scripts may name a home or .local path, served files may not
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync, existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
@@ -86,18 +87,25 @@ export const RULES = [
     ignore: (m, line, ctx) =>
       m.toLowerCase() === ALLOWED_EMAIL || (ctx.history && METADATA_LINE.test(line) && METADATA_EMAIL.test(m)),
   },
+  {
+    id: 'local-path',
+    scope: 'dist',
+    what: 'a local filesystem path in a served file: /home/<name>/, .local/share or ~/.local',
+    re: /\/home\/[\w.-]+\/|\.local\/share|~\/\.local/g,
+  },
 ];
 
 const LOCKFILE_RULES = new Set(['email', 'address-street', 'address-postal']);
 
 /** Scan text; returns [{ rule, line, text }]. */
-export function scanText(text, { lockfile = false, history = false } = {}) {
+export function scanText(text, { lockfile = false, history = false, dist = false } = {}) {
   const hits = [];
   const lines = text.split('\n');
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     for (const rule of RULES) {
       if (lockfile && !LOCKFILE_RULES.has(rule.id)) continue;
+      if (rule.scope === 'dist' && !dist) continue;
       rule.re.lastIndex = 0;
       for (const m of line.matchAll(rule.re)) {
         if (rule.ignore && rule.ignore(m[0], line, { history })) continue;
@@ -128,14 +136,14 @@ function readForScan(file) {
   return buf.toString('utf8');
 }
 
-function scanFiles(files, label) {
+function scanFiles(files, label, { dist = false } = {}) {
   const hits = [];
   for (const f of files) {
     let text;
     try { text = readForScan(f); } catch { continue; }
     if (text == null) continue;
     const lockfile = path.basename(f) === 'package-lock.json';
-    for (const h of scanText(text, { lockfile })) hits.push({ where: `${label}${f}:${h.line}`, ...h });
+    for (const h of scanText(text, { lockfile, dist })) hits.push({ where: `${label}${f}:${h.line}`, ...h });
   }
   return hits;
 }
@@ -197,6 +205,7 @@ function selfTest() {
     'address-street': ['Str' + 'ada Florilor ' + 'nr. ' + d(2, '1'), 'Bd. ' + 'Revolutiei ' + d(2, '2'), d(2, '1') + ' Main ' + 'Street ' + 'Gate ' + d(1, '4')],
     'address-unit': ['b' + 'l. ' + d(2, '4') + ', sc. B, ap. ' + d(2, '6'), 'nr' + '.' + d(2, '1')],
     'address-postal': ['cod ' + 'postal ' + d(6, '3'), '"street' + 'Address": "x"'],
+    'local-path': ['/ho' + 'me/' + 'someone/x', 'a/.lo' + 'cal/sha' + 're/y', '~/.lo' + 'cal/bin'],
     email: ['someone' + at + 'example' + '.com', 'first.last' + at + 'mail' + '.co.uk'],
   };
   // CV and site text that must NOT trip any rule.
@@ -206,20 +215,22 @@ function selfTest() {
     `mailto:${ALLOWED_EMAIL}`, 'updated: 2026-12-06', '<lastmod>2026-12-06</lastmod>', '"dateModified":"2026-12-06"',
     'commit ca1855b0d5e2f3a4b6c7d8e9f0a1b2c3d4e5f6a7', 'index 3f2a1b9..8e7d6c5 100644', '2012 2014 2016 2018 2020',
     'the rule matches keywords such as birthDate and streetAddress', '@axe-core/playwright', '@playwright/test@1.65.2',
-    'Waterford Research Romania · 10/2017 – 01/2018 and 08/2016 – 10/2016', 'EQF level 6', 'CEFR C2', 'page 12', 'storage 40',
+    'Waterford Research Romania · 10/2017 – 01/2018 and 08/2016 – 10/2016', 'EQF level 6', 'CEFR C2', 'page 12', 'storage 40', '/ai-agents/', 'the home page links to /work/ and the local main',
   ];
   let failed = 0;
   for (const rule of RULES) {
     const samples = positives[rule.id];
     if (!samples?.length) { console.error(`self-test: no positive sample for ${rule.id}`); failed++; continue; }
     for (const s of samples) {
-      if (!scanText(s).some((h) => h.rule === rule.id)) { console.error(`self-test: ${rule.id} missed a synthetic sample #${samples.indexOf(s)}`); failed++; }
+      if (!scanText(s, { dist: true }).some((h) => h.rule === rule.id)) { console.error(`self-test: ${rule.id} missed a synthetic sample #${samples.indexOf(s)}`); failed++; }
     }
   }
   for (const s of negatives) {
-    const hits = scanText(s);
+    const hits = scanText(s, { dist: true });
     if (hits.length) { console.error(`self-test: false positive [${hits.map((h) => h.rule).join(',')}] on "${s}"`); failed++; }
   }
+  // A dist-only rule stays silent outside dist (docs and scripts may name such paths).
+  for (const s of positives['local-path']) if (scanText(s).length) { console.error('self-test: local-path flagged outside dist'); failed++; }
   // Metadata allowlist: noreply addresses allowed on commit-metadata lines of history only.
   const coAuthor = 'Co-Authored-By: Bot <noreply' + at + 'anthropic.com>';
   if (scanText(coAuthor, { history: true }).length) { console.error('self-test: noreply metadata email flagged'); failed++; }
@@ -236,6 +247,10 @@ function selfTest() {
     writeFileSync(path.join(tmp, 'ok.html'), negatives.join('\n'));
     const hits = scanFiles(walk(tmp), '');
     if (hits.length !== 1 || !hits[0].where.endsWith('page.html:1')) { console.error(`self-test: file walk expected 1 hit in page.html, got ${hits.length}`); failed++; }
+    writeFileSync(path.join(tmp, 'path.html'), `<p>${positives['local-path'][0]}</p>`);
+    const distHits = scanFiles(walk(tmp), '', { dist: true }).filter((h) => h.rule === 'local-path');
+    if (distHits.length !== 1 || !distHits[0].where.endsWith('path.html:1')) { console.error('self-test: dist walk missed local-path'); failed++; }
+    if (scanFiles(walk(tmp), '').some((h) => h.rule === 'local-path')) { console.error('self-test: non-dist walk flagged local-path'); failed++; }
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
@@ -256,7 +271,7 @@ function main() {
   let hits = scanFiles(tracked, '');
   let sources = `${tracked.length} files`;
   if (!args.includes('--no-history')) { hits = hits.concat(scanHistory()); sources += ' + git history'; }
-  if (existsSync('dist')) { const built = walk('dist'); hits = hits.concat(scanFiles(built, '')); sources += ` + ${built.length} built files`; }
+  if (existsSync('dist')) { const built = walk('dist'); hits = hits.concat(scanFiles(built, '', { dist: true })); sources += ` + ${built.length} built files`; }
   else console.warn('privacy-scan: dist/ not found; run the build first to scan build output');
   if (hits.length) {
     report(hits);

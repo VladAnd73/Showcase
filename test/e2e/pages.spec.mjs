@@ -190,7 +190,7 @@ for (const { path, indexable } of PAGES) {
 
     test('AC-21: the served page has no forbidden private-data pattern', async ({ request }, info) => {
       test.skip(info.project.name !== 'desktop-1440', 'once per run');
-      expect(scanText(await (await request.get(path)).text())).toEqual([]);
+      expect(scanText(await (await request.get(path)).text(), { dist: true })).toEqual([]);
     });
 
     test('AC-23: HTML is at most 60 KB', async ({ request }, info) => {
@@ -205,7 +205,7 @@ test('AC-21: llms.txt, index.md and sitemap.xml have no forbidden private-data p
   for (const p of ['/llms.txt', '/index.md', '/sitemap.xml', '/robots.txt']) {
     const res = await request.get(p);
     expect(res.status(), p).toBe(200);
-    expect(scanText(await res.text()), p).toEqual([]);
+    expect(scanText(await res.text(), { dist: true }), p).toEqual([]);
   }
 });
 
