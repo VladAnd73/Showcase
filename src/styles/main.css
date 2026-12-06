@@ -1,13 +1,19 @@
 /* Design tokens and base styles: docs/product/design.md section 2. Components and layouts below. */
+/* Theme (design v2 §2.1, architecture 4.5). Every colour token is written once with its light
+   value as the fallback of a dark twin --d-*. --dark is a space toggle: initial (guaranteed-invalid)
+   by default, an empty value when the dark theme applies. "var(--dark) X" is X while dark is on and
+   invalid otherwise, so var(--d-bg, LIGHT) resolves to the dark value or the light one. Dark applies
+   with data-theme="dark", or with the system dark scheme unless data-theme="light" (JS off = Auto). */
 :root {
-  color-scheme: light dark;
-  --bg: #FBFBF9; --surface: #FFFFFF; --surface-2: #F1F2EE;
-  --text: #1A1D21; --text-muted: #4A5361;
-  --accent: #0B6E4F; --accent-contrast: #FFFFFF; --accent-soft: #E3F1EA;
-  --border: #7A8494; --rule: #DDE0E4; --focus: var(--accent);
+  color-scheme: light;
+  --dark: initial;
+  --bg: var(--d-bg, #FBFBF9); --surface: var(--d-surface, #FFFFFF); --surface-2: var(--d-surface-2, #F1F2EE);
+  --text: var(--d-text, #1A1D21); --text-muted: var(--d-text-muted, #4A5361);
+  --accent: var(--d-accent, #0B6E4F); --accent-contrast: var(--d-accent-contrast, #FFFFFF); --accent-soft: var(--d-accent-soft, #E3F1EA);
+  --border: var(--d-border, #7A8494); --rule: var(--d-rule, #DDE0E4); --focus: var(--accent);
   /* v2 additions (design v2 §2.2/§2.3) */
-  --surface-raised: #FFFFFF; --shadow-2: 0 4px 14px rgb(0 0 0 / .08);
-  --gate: #8A4B00; --gate-soft: #FBF0E1; --note-bg: var(--surface-2);
+  --surface-raised: var(--d-surface-raised, #FFFFFF); --shadow-2: var(--d-shadow-2, 0 4px 14px rgb(0 0 0 / .08));
+  --gate: var(--d-gate, #8A4B00); --gate-soft: var(--d-gate-soft, #FBF0E1); --note-bg: var(--surface-2);
   --fs-fact: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
@@ -19,19 +25,22 @@
   --tap: 44px; --r-sm: 6px; --r-md: 10px; --r-pill: 999px;
   --dur-fast: 120ms; --dur: 180ms; --ease: cubic-bezier(.2, 0, 0, 1);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0F1419; --surface: #161C23; --surface-2: #1D252E;
-    --text: #E6E9EE; --text-muted: #A3ADBA;
-    --accent: #4CC38A; --accent-contrast: #0F1419; --accent-soft: #163428;
-    --border: #5C6776; --rule: #2A333D;
-    --surface-raised: #1A2129; --shadow-2: none;
-    --gate: #F0B45C; --gate-soft: #2E2414; --note-bg: var(--surface-2);
-  }
+/* Dark token values, written once (only valid while --dark is on). */
+:root {
+  --d-bg: var(--dark) #0F1419; --d-surface: var(--dark) #161C23; --d-surface-2: var(--dark) #1D252E;
+  --d-text: var(--dark) #E6E9EE; --d-text-muted: var(--dark) #A3ADBA;
+  --d-accent: var(--dark) #4CC38A; --d-accent-contrast: var(--dark) #0F1419; --d-accent-soft: var(--dark) #163428;
+  --d-border: var(--dark) #5C6776; --d-rule: var(--dark) #2A333D;
+  --d-surface-raised: var(--dark) #1A2129; --d-shadow-2: var(--dark) none;
+  --d-gate: var(--dark) #F0B45C; --d-gate-soft: var(--dark) #2E2414;
 }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --dark: ; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --dark: ; color-scheme: dark; }
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 104px; }
-body { margin: 0; background: var(--bg); color: var(--text); font: var(--fs-body)/1.6 var(--font-sans); overflow-wrap: break-word; }
+body { margin: 0; background: var(--bg); color: var(--text); font: var(--fs-body)/1.6 var(--font-sans); overflow-wrap: break-word; transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease); }
 a { color: var(--accent); text-underline-offset: 3px; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
 [hidden] { display: none !important; }
@@ -40,6 +49,7 @@ p, ul, ol, dl { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 .mono, .num, time { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .muted { color: var(--text-muted); font-size: var(--fs-small); }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .skip-link { position: absolute; left: var(--sp-2); top: -100px; z-index: 100; padding: var(--sp-2) var(--sp-4); background: var(--accent); color: var(--accent-contrast); border-radius: var(--r-pill); }
 .skip-link:focus { top: var(--sp-2); outline-color: var(--text); }
 
@@ -60,6 +70,12 @@ h3 { font-size: var(--fs-h3); font-weight: 650; }
 .site-header nav a { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); font-weight: 500; text-decoration: none; }
 .site-header nav a:hover { text-decoration: underline; }
 .site-header a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+/* Theme toggle (design v2 §3): secondary button, icon + state in text, >= 44x44 */
+.theme-toggle { gap: var(--sp-2); margin: var(--sp-1) 0; padding: 0 var(--sp-3); font-size: var(--fs-small); white-space: nowrap; }
+.theme-icon { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.theme-icon .fill { fill: currentColor; stroke: none; }
+.theme-icon g { display: none; }
+.theme-toggle[data-state="auto"] .i-auto, .theme-toggle[data-state="light"] .i-light, .theme-toggle[data-state="dark"] .i-dark { display: inline; }
 
 /* Home identity column: the in-page section nav (sticky below the site header on phone/tablet) */
 .identity { position: sticky; top: 0; z-index: 50; background: var(--bg); border-bottom: 1px solid var(--rule); padding: 0 var(--sp-4); }
@@ -94,7 +110,19 @@ h1 { font-size: var(--fs-h1); font-weight: 700; line-height: 1.1; }
 /* AI cards */
 .lead-in { margin-bottom: var(--sp-4); color: var(--text-muted); }
 .cards { display: grid; grid-template-columns: 1fr; gap: var(--sp-4); margin-bottom: var(--sp-4); }
-.card { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r-md); padding: 20px; box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
+/* Card: a clear edge, a quiet lift on hover/focus-within (design v2 §1, §2.4); the title link is the only card link */
+.card { background: var(--surface); border: 1px solid var(--rule); border-color: color-mix(in srgb, var(--border) 40%, var(--rule)); border-radius: var(--r-md); padding: 20px; box-shadow: 0 1px 2px rgb(0 0 0 / .06); transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), background-color var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+.card:hover, .card:focus-within { transform: translateY(-2px); box-shadow: var(--shadow-2); background: var(--surface-raised); border-color: var(--border); }
+/* "Read the case study ->" (markup by S04: <a class="card-link" href="…">Read the case study <span class="arrow" aria-hidden="true">→</span></a>) */
+.card-link { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--tap); margin-top: var(--sp-2); font-weight: 600; text-decoration: none; }
+.card-link:hover, .card-link:focus-visible { text-decoration: underline; }
+.card-link .arrow { display: inline-block; transition: transform var(--dur-fast) var(--ease); }
+.card-link:hover .arrow, .card-link:focus-visible .arrow { transform: translateX(2px); }
+/* Fact strip (design v2 §5.2): <dl class="fact-strip"><div><dt>label</dt><dd>value</dd></div>…</dl> */
+.fact-strip { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-3); }
+.fact-strip > div { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r-md); padding: var(--sp-4); }
+.fact-strip dd { order: -1; margin: 0 0 var(--sp-1); font: 700 var(--fs-fact)/1.1 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--accent); }
+.fact-strip dt { font-size: var(--fs-small); line-height: 1.4; }
 .card h3 { margin-bottom: var(--sp-2); }
 .num { color: var(--accent); font-weight: 700; }
 .tags { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }
@@ -168,6 +196,7 @@ h1 { font-size: var(--fs-h1); font-weight: 700; line-height: 1.1; }
   main { padding: 0 var(--sp-6) var(--sp-7); }
   .site-header, .identity { padding: 0 var(--sp-6); }
   .cards, .skill-groups { grid-template-columns: repeat(2, 1fr); }
+  .fact-strip { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
   .edu-grid { grid-template-columns: repeat(2, 1fr); }
   .site-footer { margin: 0 var(--sp-6); }
   .role { display: grid; grid-template-columns: 9rem 1fr; column-gap: var(--sp-5); }
@@ -201,8 +230,10 @@ h1 { font-size: var(--fs-h1); font-weight: 700; line-height: 1.1; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+  .card:hover, .card:focus-within, .card-link:hover .arrow, .card-link:focus-visible .arrow { transform: none; }
 }
 @media print {
+  :root, :root[data-theme] { --dark: initial; color-scheme: light; }
   :root { --bg: #fff; --surface: #fff; --surface-2: #eee; --text: #000; --text-muted: #333; --accent: #000; --accent-soft: #fff; --rule: #bbb; }
   body { font-size: 11pt; }
   .site-header, .identity, .toolbar, .strip, [data-js-only], .skip-link { display: none !important; }

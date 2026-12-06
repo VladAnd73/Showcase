@@ -51,9 +51,10 @@ export function pageLd(ctx, { type, path, name, description }) {
 /**
  * <head> contents. path gives canonical and og:url; ogType 'profile' adds the profile:* tags;
  * jsonLd (when given and the page is indexable) becomes the one JSON-LD block;
- * scripts are loaded as external module scripts after the stylesheet.
+ * headScripts are classic synchronous scripts placed before the stylesheet (theme-init.js must
+ * set data-theme before the first paint); scripts are module scripts after the stylesheet.
  */
-export function head(content, siteUrl, { title, description, path = '/', noindex = false, jsonLd: ld = null, ogType = 'website', scripts = [] }) {
+export function head(content, siteUrl, { title, description, path = '/', noindex = false, jsonLd: ld = null, ogType = 'website', headScripts = [], scripts = [] }) {
   const url = `${siteUrl}${path}`;
   const og = `${siteUrl}/og-image.png`;
   const ogAlt = `${content.person.name} – ${content.person.title}`;
@@ -89,6 +90,7 @@ ${profile}<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image:alt" content="${esc(ogAlt)}">
 ${ld ? `<script type="application/ld+json">${jsonForScript(ld)}</script>
 ` : ''}`}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/main.css">${scripts.map((src) => `
+${headScripts.map((src) => `<script src="${esc(src)}"></script>
+`).join('')}<link rel="stylesheet" href="/assets/main.css">${scripts.map((src) => `
 <script type="module" src="${esc(src)}"></script>`).join('')}`;
 }
