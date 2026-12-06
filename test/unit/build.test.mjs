@@ -167,17 +167,20 @@ test('dist/assets/main.css is main.css, then the other styles in alphabetical or
 });
 
 test('main.css keeps the v1 tokens and adds the v2 tokens in light and dark', async () => {
+  // S03 theme mechanism (architecture 4.5): each token is written once as var(--d-<name>, <light>),
+  // and its dark value once as --d-<name>: var(--dark) <dark>; --note-bg is --surface-2 in both.
   const css = await concatCss();
-  const [light, rest] = css.split('@media (prefers-color-scheme: dark)');
-  const dark = rest.slice(0, rest.indexOf('\n}\n'));
+  const light = css.slice(0, css.indexOf('/* Dark token values'));
+  const dark = css.slice(css.indexOf('/* Dark token values'), css.indexOf('@media (prefers-color-scheme: dark)'));
   for (const t of ['--bg', '--surface', '--surface-2', '--text', '--text-muted', '--accent', '--border', '--rule', '--dur', '--ease', '--tap']) assert.match(light, new RegExp(`${t}:`), t);
-  for (const t of ['--surface-raised', '--shadow-2', '--gate', '--gate-soft', '--note-bg']) {
-    assert.match(light, new RegExp(`${t}:`), `${t} light`);
-    assert.match(dark, new RegExp(`${t}:`), `${t} dark`);
+  for (const t of ['--surface-raised', '--shadow-2', '--gate', '--gate-soft']) {
+    assert.match(light, new RegExp(`${t}: var\\(--d-${t.slice(2)}, `), `${t} light`);
+    assert.match(dark, new RegExp(`--d-${t.slice(2)}: var\\(--dark\\) `), `${t} dark`);
   }
+  assert.match(light, /--note-bg: var\(--surface-2\);/);
   assert.match(light, /--fs-fact: clamp\(1\.5rem, 1\.2rem \+ 1\.2vw, 2rem\);/);
-  assert.match(light, /--gate: #8A4B00;/);
-  assert.match(dark, /--gate: #F0B45C;/);
+  assert.match(light, /--gate: var\(--d-gate, #8A4B00\);/);
+  assert.match(dark, /--d-gate: var\(--dark\) #F0B45C;/);
 });
 
 test('serve.mjs answers /x with 301 to /x/ when x/index.html exists, else 404', async () => {
