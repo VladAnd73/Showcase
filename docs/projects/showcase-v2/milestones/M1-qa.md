@@ -25,3 +25,14 @@ Tested on main at 644339f.
 ## Not tested
 - Deployed-site `curl -I` (no deployed URL; local server only).
 - Per-theme no-flash and CSP-unchanged are covered by the passing e2e (theme.spec), not re-tested manually.
+
+---
+
+# M1 QA, run 2
+
+Branch base: run 1's commit only (`git diff 644339f HEAD` touches docs and screenshots only), so product and test code are unchanged since run 1.
+
+- `bash scripts/check.sh`: pass (49 tests, privacy scan, npm audit 0 high/critical).
+- `bash scripts/e2e.sh`: **FAIL**, 447 passed, 2 failed, 211 skipped. Same two tests as run 1 (theme.spec.mjs:239 and :309, desktop-1440): `locator('.card-link') resolved to 6 elements`.
+- Cause re-confirmed in the code: theme.spec.mjs:222 injects a sample `a.card-link` (href="#"), while src/render/page.mjs:95 now renders five real `.card-link` links on the home page, so lines 255, 257, 314, 326, 339 and 340 are ambiguous.
+- Defect 1 (BLOCKING) is therefore still open and unfixed; defect 2 (minor, fact tile wraps at 390) is unchanged. No new defects found. Details and fix suggestion: see run 1 above.
