@@ -16,6 +16,7 @@ export const indexIntro = 'Six pieces of work from my current role. Each page sa
  * @property {string[]} approach   one paragraph each
  * @property {string} result
  * @property {string} notPublished
+ * @property {{ text: string, href: string }} [pointer]  optional link paragraph after the approach
  */
 /** @type {CaseStudy[]} in spec 5.1 order */
 export const caseStudies = [
@@ -29,6 +30,7 @@ export const caseStudies = [
     ],
     problem: 'Agent work had to run across several projects at once without workers getting in each other\'s way.',
     approach: ['Designed, directed and reviewed a self-hosted fleet of Claude Code agents. Each worker runs isolated.'],
+    pointer: { text: 'The AI agents page shows the same kind of process on this site\'s own repository.', href: '/ai-agents/' },
     result: 'A fleet across 7 projects, running up to 8 isolated workers in parallel.',
     notPublished: 'Fleet tooling, models, cost and failure rates are not stated on the CV.',
   },

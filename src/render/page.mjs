@@ -97,6 +97,7 @@ function aiWork(content) {
   };
   return `<p class="lead-in">${esc(content.aiIntro)}</p>
 <div class="cards">${content.aiWork.map(card).join('')}</div>
+<p>How these agents are organised, gated and checked: <a href="/ai-agents/">AI agents page →</a></p>
 <p><a href="#role-homekey">Full Homekey.ai role, including the infrastructure migration, CI, Cypress and K6 work</a></p>`;
 }
 

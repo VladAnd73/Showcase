@@ -1,0 +1,37 @@
+/* /ai-agents/. Everything is scoped under .page-agents (architecture 4.3). */
+.page-agents { padding-top: var(--sp-5); max-width: 760px; }
+.page-agents h1 { font-size: var(--fs-h1); }
+.page-agents .lead-in { margin-top: var(--sp-3); color: var(--text-muted); }
+.page-agents section { margin-top: var(--sp-6); }
+.page-agents h2 { margin-bottom: var(--sp-3); }
+.page-agents section > ul { padding-left: var(--sp-5); }
+.page-agents section > ul li + li { margin-top: var(--sp-2); }
+.page-agents .muted { margin-top: var(--sp-3); color: var(--text-muted); }
+.page-agents .source { margin-top: var(--sp-6); padding: var(--sp-3) var(--sp-4); background: var(--note-bg); border-left: 3px solid var(--border); border-radius: var(--r-sm); color: var(--text-muted); }
+
+/* Stages: a connected ordered list (a rail with numbered nodes). */
+.page-agents .stages { list-style: none; padding: 0; counter-reset: stage; }
+.page-agents .stages > li { position: relative; counter-increment: stage; padding: 0 0 var(--sp-5) calc(var(--sp-6) + var(--sp-3)); }
+.page-agents .stages > li::before { content: counter(stage); position: absolute; left: 0; top: 0; width: var(--sp-6); height: var(--sp-6); display: grid; place-items: center; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-contrast); font: 700 var(--fs-small)/1 var(--font-mono); }
+.page-agents .stages > li::after { content: ""; position: absolute; left: calc(var(--sp-6) / 2 - 1px); top: var(--sp-6); bottom: 0; width: 2px; background: var(--rule); }
+.page-agents .stages > li:last-child { padding-bottom: 0; }
+.page-agents .stages > li:last-child::after { display: none; }
+.page-agents .stages h3 { font-size: var(--fs-h3); line-height: var(--sp-6); }
+.page-agents .gate { display: inline-block; margin-top: var(--sp-2); padding: var(--sp-1) var(--sp-3); border: 1px solid var(--gate); border-radius: var(--r-sm); background: var(--gate-soft); color: var(--gate); }
+.page-agents .gate strong { text-transform: uppercase; letter-spacing: .04em; }
+.page-agents .gate-none { border-style: dashed; background: none; color: var(--text-muted); }
+
+/* Steps table: stacked rows by default (< 768 px), a real table from 768 px. */
+.page-agents .steps-table { width: 100%; border-collapse: collapse; }
+.page-agents .steps-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.page-agents .steps-table tr { display: block; padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-3); background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r-md); }
+.page-agents .steps-table td, .page-agents .steps-table th[scope="row"] { display: flex; gap: var(--sp-3); padding: var(--sp-1) 0; text-align: left; font-weight: 400; overflow-wrap: anywhere; }
+.page-agents .steps-table th[scope="row"] { font-weight: 700; font-family: var(--font-mono); }
+.page-agents .steps-table td::before, .page-agents .steps-table th[scope="row"]::before { content: attr(data-label); flex: 0 0 7em; color: var(--text-muted); font: 400 var(--fs-small)/1.6 var(--font-sans); }
+@media (min-width: 768px) {
+  .page-agents .steps-table thead { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .page-agents .steps-table tr { display: table-row; padding: 0; margin: 0; background: none; border: 0; border-radius: 0; }
+  .page-agents .steps-table td, .page-agents .steps-table th { display: table-cell; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .page-agents .steps-table thead th { color: var(--text-muted); font-size: var(--fs-small); border-bottom-color: var(--border); }
+  .page-agents .steps-table td::before, .page-agents .steps-table th[scope="row"]::before { display: none; }
+}

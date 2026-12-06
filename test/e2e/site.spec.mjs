@@ -163,7 +163,7 @@ test('security headers on every response and safe external links', async ({ requ
 test('served pages and files contain no forbidden private-data patterns (AC-24)', async ({ request }) => {
   for (const p of ['/', '/404.html', '/robots.txt', '/sitemap.xml', '/llms.txt', '/index.md', '/assets/main.js', '/assets/main.css']) {
     const text = await (await request.get(p)).text();
-    expect(scanText(text), p).toEqual([]);
+    expect(scanText(text, { dist: true }), p).toEqual([]);
   }
 });
 
