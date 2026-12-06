@@ -1,5 +1,5 @@
 // The ONLY content source for the site. Written from the public CV
-// (/home/ubuntu/inbox/vlad-andrita-cv.public.md) and spec.md section 5.
+// (vlad-andrita-cv.public.md, provided by the operator; not in this repo) and spec.md section 5.
 // The page, index.md, llms.txt, JSON-LD and meta tags are all generated from this file.
 // Rules (spec section 4): copy titles, employers and dates exactly; never add facts.
 // Never add a phone number, street address, date of birth or any other email.

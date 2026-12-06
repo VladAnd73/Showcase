@@ -1,19 +1,32 @@
 // Plain-text outputs for crawlers and AI agents: robots.txt, sitemap.xml, llms.txt, index.md.
+// sitemap.xml, llms.txt "## Pages" and the index.md sections are built from the page outputs
+// (architecture 4.1): Output = { path, body, sitemap?, llms?: { title, description }, md? }.
 import { cvRange } from '../lib.mjs';
+
+const xmlEsc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
 
 export function robotsTxt(siteUrl) {
   return `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`;
 }
 
-export function sitemapXml(content, siteUrl) {
+/** One <url> per output with sitemap: true, in output order; lastmod = content.updated. */
+export function sitemapXml(content, siteUrl, outputs) {
+  const urls = outputs
+    .filter((o) => o.sitemap)
+    .map((o) => `  <url>
+    <loc>${xmlEsc(siteUrl + o.path)}</loc>
+    <lastmod>${content.updated}</lastmod>
+  </url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>${siteUrl}/</loc>
-    <lastmod>${content.updated}</lastmod>
-  </url>
+${urls.join('\n')}
 </urlset>
 `;
+}
+
+/** "## Pages" lines: one "- [title](absolute url): description" per output with llms. */
+export function llmsPages(siteUrl, outputs) {
+  return outputs.filter((o) => o.llms).map((o) => `- [${o.llms.title}](${siteUrl}${o.path}): ${o.llms.description}`);
 }
 
 const dates = (r) => r.periods.map(cvRange).join(' and ');
@@ -23,8 +36,10 @@ const langLines = (c) =>
   [`- ${c.languages.native[0]}: native`, `- English: ${c.languages.english.map(([k, v]) => `${k.toLowerCase()} ${v}`).join(', ')}`].join('\n');
 const eduLines = (c) => c.education.map((e) => `- ${e.title}, ${e.school}, ${e.years}. ${e.detail}.`).join('\n');
 
-export function llmsTxt(content, siteUrl) {
+export function llmsTxt(content, siteUrl, outputs = []) {
   const { person, contact } = content;
+  const pages = llmsPages(siteUrl, outputs);
+  const pagesSection = pages.length ? `## Pages\n\n${pages.join('\n')}\n\n` : '';
   return `# ${person.name}
 
 > ${person.name} is a ${person.title} based in ${person.locality}, ${person.country}, working in QA since 2012. ${person.summary}
@@ -59,7 +74,7 @@ ${eduLines(content)}
 
 ${langLines(content)}
 
-## Optional
+${pagesSection}## Optional
 
 - [Full profile as markdown](${siteUrl}/index.md)
 `;
@@ -72,7 +87,9 @@ function roleMd(r) {
   return `### ${r.title}\n\n${r.employer} · ${dates(r)} · ${r.location}\n\n${bullets}${note}${tools}`;
 }
 
-export function indexMd(content) {
+/** v1 home markdown, then each output's md section (it starts with its own # heading), in output order. */
+export function indexMd(content, outputs = []) {
+  const sections = outputs.filter((o) => o.md).map((o) => `\n${o.md.trim()}\n`).join('');
   const { person, contact } = content;
   return `# ${person.name}
 
@@ -111,5 +128,5 @@ ${eduLines(content)}
 ## Languages
 
 ${langLines(content)}
-`;
+${sections}`;
 }

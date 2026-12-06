@@ -29,10 +29,39 @@ export function jsonLd(content, siteUrl) {
   };
 }
 
-export function head(content, siteUrl, { title, description, path = '/', noindex = false }) {
+/** A page-level JSON-LD node that points at the Person by @id (architecture 4.2).
+ *  type: 'Article' | 'CollectionPage' | 'WebPage'. Articles also get headline and author. */
+export function pageLd(ctx, { type, path, name, description }) {
+  const { content, siteUrl } = ctx;
+  const person = { '@type': 'Person', '@id': `${siteUrl}/#person`, name: content.person.name, url: `${siteUrl}/` };
+  const node = {
+    '@context': 'https://schema.org',
+    '@type': type,
+    url: `${siteUrl}${path}`,
+    name,
+    description,
+    dateModified: content.updated,
+    isPartOf: { '@type': 'WebSite', url: `${siteUrl}/` },
+  };
+  if (type === 'Article') Object.assign(node, { headline: name, author: person });
+  else node.about = person;
+  return node;
+}
+
+/**
+ * <head> contents. path gives canonical and og:url; ogType 'profile' adds the profile:* tags;
+ * jsonLd (when given and the page is indexable) becomes the one JSON-LD block;
+ * scripts are loaded as external module scripts after the stylesheet.
+ */
+export function head(content, siteUrl, { title, description, path = '/', noindex = false, jsonLd: ld = null, ogType = 'website', scripts = [] }) {
   const url = `${siteUrl}${path}`;
   const og = `${siteUrl}/og-image.png`;
   const ogAlt = `${content.person.name} – ${content.person.title}`;
+  const profile = ogType === 'profile'
+    ? `<meta property="profile:first_name" content="${esc(content.person.givenName)}">
+<meta property="profile:last_name" content="${esc(content.person.familyName)}">
+`
+    : '';
   return `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
@@ -43,7 +72,7 @@ export function head(content, siteUrl, { title, description, path = '/', noindex
 <meta name="theme-color" content="#0F1419" media="(prefers-color-scheme: dark)">
 ${noindex ? '' : `<link rel="canonical" href="${esc(url)}">
 <link rel="alternate" type="text/markdown" href="/index.md">
-<meta property="og:type" content="profile">
+<meta property="og:type" content="${esc(ogType)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(url)}">
@@ -53,14 +82,13 @@ ${noindex ? '' : `<link rel="canonical" href="${esc(url)}">
 <meta property="og:image:alt" content="${esc(ogAlt)}">
 <meta property="og:site_name" content="${esc(content.person.name)}">
 <meta property="og:locale" content="en_US">
-<meta property="profile:first_name" content="${esc(content.person.givenName)}">
-<meta property="profile:last_name" content="${esc(content.person.familyName)}">
-<meta name="twitter:card" content="summary_large_image">
+${profile}<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">
 <meta name="twitter:image" content="${esc(og)}">
 <meta name="twitter:image:alt" content="${esc(ogAlt)}">
-<script type="application/ld+json">${jsonForScript(jsonLd(content, siteUrl))}</script>
-`}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/main.css">`;
+${ld ? `<script type="application/ld+json">${jsonForScript(ld)}</script>
+` : ''}`}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/main.css">${scripts.map((src) => `
+<script type="module" src="${esc(src)}"></script>`).join('')}`;
 }
