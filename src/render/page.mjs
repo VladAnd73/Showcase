@@ -92,7 +92,8 @@ function headlines(content) {
 function aiWork(content) {
   const card = (c) => {
     const tags = c.tags.length ? `<ul class="tags" aria-label="Tools">${c.tags.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '';
-    return `<article class="card"><h3>${esc(c.title)}</h3><p>${boldify(c.text, c.bold)}</p>${tags}</article>`;
+    const more = c.caseStudy ? `<p><a class="card-link" href="/work/${esc(c.caseStudy)}/" aria-label="Read the case study: ${esc(c.title)}">Read the case study<span aria-hidden="true"> →</span></a></p>` : '';
+    return `<article class="card"><h3>${esc(c.title)}</h3><p>${boldify(c.text, c.bold)}</p>${tags}${more}</article>`;
   };
   return `<p class="lead-in">${esc(content.aiIntro)}</p>
 <div class="cards">${content.aiWork.map(card).join('')}</div>

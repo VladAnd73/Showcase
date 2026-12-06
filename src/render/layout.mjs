@@ -6,7 +6,8 @@ import { head } from './seo.mjs';
 
 /** One site-header link. aria-current="page" when it points at the page being rendered. */
 function navLink(item, path) {
-  const current = item.href === path ? ' aria-current="page"' : '';
+  // `section` items (e.g. /work/) are also current on their child pages.
+  const current = item.href === path || (item.section && path.startsWith(item.href)) ? ' aria-current="page"' : '';
   const dl = item.download ? ' download' : '';
   const type = item.type ? ` type="${esc(item.type)}"` : '';
   return `<li><a href="${esc(item.href)}"${current}${dl}${type}>${esc(item.label)}</a></li>`;
