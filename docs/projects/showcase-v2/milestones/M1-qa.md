@@ -36,3 +36,14 @@ Branch base: run 1's commit only (`git diff 644339f HEAD` touches docs and scree
 - `bash scripts/e2e.sh`: **FAIL**, 447 passed, 2 failed, 211 skipped. Same two tests as run 1 (theme.spec.mjs:239 and :309, desktop-1440): `locator('.card-link') resolved to 6 elements`.
 - Cause re-confirmed in the code: theme.spec.mjs:222 injects a sample `a.card-link` (href="#"), while src/render/page.mjs:95 now renders five real `.card-link` links on the home page, so lines 255, 257, 314, 326, 339 and 340 are ambiguous.
 - Defect 1 (BLOCKING) is therefore still open and unfixed; defect 2 (minor, fact tile wraps at 390) is unchanged. No new defects found. Details and fix suggestion: see run 1 above.
+
+---
+
+# M1 QA, run 3
+
+Branch base: run 2's commit only (`git diff 644339f HEAD` touches docs and screenshots only), so product and test code are unchanged since run 1.
+
+- `bash scripts/check.sh`: pass (49 tests, privacy scan, npm audit 0 high/critical).
+- `bash scripts/e2e.sh`: **FAIL**, 447 passed, 2 failed, 211 skipped. Same two tests (theme.spec.mjs:239 and :309, desktop-1440): `locator('.card-link') resolved to 6 elements` (lines 255 and 339).
+- Defect 1 (BLOCKING) is still open: fix the tests to target the injected sample (`a.card-link[href="#"]`) or stop injecting it. Defect 2 (minor) unchanged. No new defects.
+- No further browser testing: the milestone cannot pass while CI-bound e2e is red, and nothing product-side changed since run 1.
