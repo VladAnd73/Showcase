@@ -102,6 +102,7 @@ h1 { font-size: var(--fs-h1); font-weight: 700; line-height: 1.1; }
 
 /* Headline tiles */
 .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-3); margin-top: var(--sp-5); }
+@media (max-width: 479px) { .tiles { grid-template-columns: 1fr; } } /* two columns are too narrow for "65 in 9 weeks" on one line */
 .tile { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r-md); padding: var(--sp-4); box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
 .tile dd { order: -1; margin: 0 0 var(--sp-2); font: 700 var(--fs-number)/1 var(--font-mono); color: var(--accent); }
 .tile dt { font-size: var(--fs-small); line-height: 1.4; }
