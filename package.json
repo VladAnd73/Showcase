@@ -1,0 +1,22 @@
+{
+  "name": "showcase",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A website application meant to showcase my work experience in an interactive way",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "lint": "node scripts/lint.mjs",
+    "test": "node --test \"test/unit/*.test.mjs\"",
+    "scan": "node scripts/privacy-scan.mjs",
+    "scan:selftest": "node scripts/privacy-scan.mjs --self-test",
+    "serve": "node scripts/serve.mjs",
+    "e2e": "playwright test",
+    "check": "bash scripts/check.sh"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2"
+  }
+}

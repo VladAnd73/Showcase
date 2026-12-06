@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Build, copy the build OUTSIDE the worktree to $HOME/deployments/showcase/, (re)start a
+# detached static server with the security headers on http://localhost:8080, verify with curl.
+# Idempotent: stops the previous server first. Survives the calling shell (setsid nohup).
+source "$(dirname "$0")/lib.sh"
+
+PORT="${PORT:-8080}"
+DEPLOY_DIR="$HOME/deployments/showcase"
+PID_FILE="$DEPLOY_DIR/server.pid"
+LOG_FILE="$DEPLOY_DIR/server.log"
+
+step "install + build"
+ensure_deps
+npm run --silent build
+
+step "copy to $DEPLOY_DIR"
+mkdir -p "$DEPLOY_DIR"
+rm -rf "$DEPLOY_DIR/site.new"
+cp -R dist "$DEPLOY_DIR/site.new"
+# The server is copied too, so the deployment does not depend on this worktree.
+mkdir -p "$DEPLOY_DIR/site.new/.server"
+cp scripts/serve.mjs scripts/headers.mjs "$DEPLOY_DIR/site.new/.server/"
+
+step "stop previous server"
+if [[ -f "$PID_FILE" ]] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
+  kill "$(cat "$PID_FILE")" || true
+fi
+# Anything else still holding the port that we started earlier (serve.mjs).
+pkill -f "serve.mjs --root $DEPLOY_DIR/site" 2>/dev/null || true
+for _ in $(seq 1 50); do
+  (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null || break
+  sleep 0.1
+done
+
+rm -rf "$DEPLOY_DIR/site"
+mv "$DEPLOY_DIR/site.new" "$DEPLOY_DIR/site"
+# Keep the server out of the served tree: move it next to the site.
+rm -rf "$DEPLOY_DIR/server"
+mv "$DEPLOY_DIR/site/.server" "$DEPLOY_DIR/server"
+
+step "start server on :$PORT"
+cd "$DEPLOY_DIR"
+setsid nohup node "$DEPLOY_DIR/server/serve.mjs" --root "$DEPLOY_DIR/site" --port "$PORT" >"$LOG_FILE" 2>&1 < /dev/null &
+echo $! > "$PID_FILE"
+
+step "verify"
+for _ in $(seq 1 50); do
+  if curl -fsS -o /dev/null "http://localhost:$PORT/" 2>/dev/null; then break; fi
+  sleep 0.2
+done
+curl -fsSI "http://localhost:$PORT/" | grep -qi '^content-security-policy:' \
+  || { echo "deploy: server not answering with security headers; see $LOG_FILE" >&2; exit 1; }
+
+echo "Deployed: http://localhost:$PORT/  (files: $DEPLOY_DIR/site, log: $LOG_FILE)"
