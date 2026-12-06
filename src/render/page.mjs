@@ -130,8 +130,14 @@ ${nav()}
 `;
 }
 
-/** <main> contents of the home page. */
-export function homeBody(content) {
+/** Link text for the CV PDF, shared by the header (src/pages/cv.mjs), the hero and the contact section (spec 7.4). */
+export const cvLabel = (cv) => `Download CV (PDF, ${cv.kb} KB)`;
+
+/** The CV download button, or nothing before the CV module has set ctx.cv. */
+const cvButton = (cv) => (cv ? `<a class="btn" href="${esc(cv.href)}" download type="application/pdf">${esc(cvLabel(cv))}</a>` : '');
+
+/** <main> contents of the home page. cv = ctx.cv (null in tests without the CV module). */
+export function homeBody(content, cv = null) {
   const { person, contact } = content;
   return `<section class="hero" aria-labelledby="hero-title">
 <h1 id="hero-title">${esc(person.name)}</h1>
@@ -139,6 +145,7 @@ export function homeBody(content) {
 <ul class="facts"><li>${esc(person.locality)}, ${esc(person.country)}</li><li>${esc(person.permit)}</li><li>QA since 2012</li></ul>
 <p class="contact-buttons">
 <a class="btn btn-primary" href="mailto:${esc(contact.email)}">Email</a>
+${cvButton(cv)}
 ${extLink(contact.linkedin, 'LinkedIn', 'btn')}
 ${extLink(contact.github, 'GitHub', 'btn')}
 </p>
@@ -164,7 +171,7 @@ ${education(content)}
 <section id="contact" aria-labelledby="contact-title"><h2 id="contact-title">Contact</h2>
 <p>Email is the fastest way to reach me.</p>
 <p><a class="email" href="mailto:${esc(contact.email)}">${esc(contact.email)}</a> <button type="button" class="btn btn-small" data-js-only data-copy-email hidden>Copy email</button> <span class="copy-status" role="status" data-copy-status></span></p>
-<p class="contact-buttons">${extLink(contact.linkedin, 'LinkedIn', 'btn')}${extLink(contact.github, 'GitHub', 'btn')}</p>
+<p class="contact-buttons">${cvButton(cv)}${extLink(contact.linkedin, 'LinkedIn', 'btn')}${extLink(contact.github, 'GitHub', 'btn')}</p>
 <p class="muted">${esc(person.locality)}, ${esc(person.country)} · ${esc(person.permit)}</p>
 </section>`;
 }
@@ -176,7 +183,7 @@ export function homePage(ctx) {
     path: '/',
     title: content.seo.title,
     description: content.seo.description,
-    body: homeBody(content),
+    body: homeBody(content, ctx.cv),
     jsonLd: jsonLd(content, siteUrl),
     ogType: 'profile',
     scripts: ['/assets/main.js'],
