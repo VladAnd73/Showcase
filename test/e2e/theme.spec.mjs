@@ -196,6 +196,7 @@ test('AC-13: dark token values are written once in the stylesheet (no hand-copie
 for (const name of ['Light', 'Dark']) {
   test(`AC-14: axe has no serious or critical violations with the theme set to ${name} by the toggle`, async ({ browser, baseURL }, info) => {
     test.skip(!['desktop-1440', 'phone-390'].includes(info.project.name), 'AC-14 widths: 390 and 1440');
+    test.setTimeout(90_000); // 8 pages x axe x 3x full-page screenshot: ~27 s alone, over the 30 s default under load
     // The opposite system scheme, so the toggled state is what decides the colours.
     const ctx = await browser.newContext({ ...info.project.use, colorScheme: name === 'Dark' ? 'light' : 'dark', baseURL });
     const p = await ctx.newPage();
