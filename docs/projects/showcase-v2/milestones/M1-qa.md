@@ -47,3 +47,13 @@ Branch base: run 2's commit only (`git diff 644339f HEAD` touches docs and scree
 - `bash scripts/e2e.sh`: **FAIL**, 447 passed, 2 failed, 211 skipped. Same two tests (theme.spec.mjs:239 and :309, desktop-1440): `locator('.card-link') resolved to 6 elements` (lines 255 and 339).
 - Defect 1 (BLOCKING) is still open: fix the tests to target the injected sample (`a.card-link[href="#"]`) or stop injecting it. Defect 2 (minor) unchanged. No new defects.
 - No further browser testing: the milestone cannot pass while CI-bound e2e is red, and nothing product-side changed since run 1.
+
+---
+
+# M1 QA, run 4
+
+Branch base: run 3's commit only (`git diff 644339f HEAD` touches docs and screenshots only), so product and test code are unchanged since run 1.
+
+- `bash scripts/check.sh`: pass (49 tests, privacy scan, npm audit 0 high/critical).
+- `bash scripts/e2e.sh`: **FAIL**, 447 passed, 2 failed, 211 skipped. Same two tests (theme.spec.mjs:239 and :309, desktop-1440): `locator('.card-link') resolved to 6 elements` (lines 255 and 339).
+- Defect 1 (BLOCKING) still open; defect 2 (minor) unchanged. No new defects. QA has repeated this four times with no product change: converge must add a slice to fix theme.spec.mjs (target `a.card-link[href="#"]`).
