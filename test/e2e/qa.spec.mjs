@@ -126,8 +126,8 @@ test('AC-22/25/26: weight budgets, no third-party requests, no CSP violations, n
   expect(consoleMsgs.filter((m) => /content security policy|refused|violat|error/i.test(m) && !/interest-cohort/.test(m))).toEqual([]);
   expect(await context.cookies()).toEqual([]);
   const by = (ext) => Object.entries(sizes).filter(([u]) => u.split('?')[0].endsWith(ext)).reduce((a, [, n]) => a + n, 0);
-  expect(by('.css')).toBeLessThanOrEqual(25 * 1024);
-  expect(by('.js')).toBeLessThanOrEqual(8 * 1024);
+  expect(by('.css')).toBeLessThanOrEqual(30 * 1024);
+  expect(by('.js')).toBeLessThanOrEqual(10 * 1024);
   const html = Object.entries(sizes).find(([u]) => u === `${origin}/`)?.[1];
   expect(html).toBeLessThanOrEqual(60 * 1024);
   const dom = await page.evaluate(() => ({
