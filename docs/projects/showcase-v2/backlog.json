@@ -11,6 +11,11 @@
       "id": "M2",
       "title": "AI agents page and CV download",
       "goal": "/ai-agents/ explains the sliced agent process from a dated transcription of the flow files, with no private path, amount or profile string. The header, hero and contact section offer a CV PDF generated at build time from src/content.mjs, and check.sh fails if the PDF's text, info or links contain a phone number, a date of birth or a foreign email."
+    },
+    {
+      "id": "M3",
+      "title": "M2 polish: CV button style and test headroom",
+      "goal": "The CV download button carries the accent border from design.md in the header, hero and contact section, without breaking the CSS budget test. The v1 budget test matches AC-23, and the Light/Dark axe check no longer needs a timeout that grows with the number of pages."
     }
   ],
   "slices": [
@@ -257,6 +262,46 @@
         "test/e2e/home-facts.spec.mjs asserts the one-line rule at 360 and 390"
       ],
       "verify": "test -f test/e2e/home-facts.spec.mjs && bash scripts/check.sh && bash scripts/e2e.sh",
+      "risk": "low"
+    },
+    {
+      "id": "S09",
+      "milestone": "M3",
+      "title": "CV button gets the design accent border; v1 budget test aligned with AC-23",
+      "kind": "slice",
+      "flow": "slice",
+      "after": ["S08"],
+      "touches": [
+        "src/styles/main.css",
+        "src/render/page.mjs",
+        "test/e2e/qa.spec.mjs",
+        "test/e2e/cv.spec.mjs"
+      ],
+      "acceptance": [
+        "design.md hero buttons: the Download CV link (header, hero, contact) is a secondary button with border-color var(--accent) in light and dark; Email stays the only .btn-primary; axe has no serious or critical violations and contrast holds in both themes",
+        "test/e2e/qa.spec.mjs budget assertions use the AC-23 limits (CSS at most 30 KB, all JS at most 10 KB) instead of the v1 25 KB / 8 KB; main.css was 25585 bytes on main at M2 converge, 15 bytes under the old 25 KB limit, so any CSS change failed this test",
+        "test/e2e/cv.spec.mjs asserts the accent border colour on the CV link in the hero and the contact section in both themes; no other test is weakened",
+        "No horizontal scroll at 360/390/768/1440; the home first viewport at 360x740 still shows the hero buttons (AC-17)"
+      ],
+      "verify": "test -f test/e2e/cv.spec.mjs && bash scripts/check.sh && bash scripts/e2e.sh",
+      "risk": "low"
+    },
+    {
+      "id": "S10",
+      "milestone": "M3",
+      "title": "Theme axe check runs once per page instead of one test with a page-count timeout",
+      "kind": "slice",
+      "flow": "slice",
+      "after": ["S08"],
+      "touches": [
+        "test/e2e/theme.spec.mjs"
+      ],
+      "acceptance": [
+        "The AC-14 Light/Dark toggle axe test in test/e2e/theme.spec.mjs is one Playwright test per sitemap page and theme (at phone-390 and desktop-1440), each within the default timeout; the test.setTimeout(8_000 * PAGES.length) line is gone",
+        "Same coverage as before: every sitemap page, both themes set by the toggle against the opposite system scheme, no serious or critical violations; no assertion weakened",
+        "bash scripts/e2e.sh passes with 0 failed; test-only change, no file outside theme.spec.mjs"
+      ],
+      "verify": "test -f test/e2e/theme.spec.mjs && ! grep -q \"8_000 \\* PAGES.length\" test/e2e/theme.spec.mjs && bash scripts/check.sh && bash scripts/e2e.sh",
       "risk": "low"
     }
   ]
