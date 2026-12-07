@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 
 const SLUGS = ['agent-fleet', 'ai-qa-loop', 'eval-suite', 'slack-assistant', 'heroku-to-eks', 'playwright-framework'];
 const TITLES = ['Agent fleet', 'Multi-role AI QA loop', 'Eval suite for the agent harness', 'Slack AI assistant', 'Heroku to AWS EKS migration', 'Playwright test framework'];
-const CONTEXT = 'Homekey.ai · Senior QA Engineer – AI Agent Systems · 03/2025 – present';
+const CONTEXT = 'Homekey.ai, Senior QA Engineer – AI Agent Systems, 03/2025 – present';
 const SOURCE = 'Source: CV, Homekey.ai role. Figures as stated on the CV.';
 
 test('AC-6: all seven URLs return 200 and are in the sitemap', async ({ request }) => {

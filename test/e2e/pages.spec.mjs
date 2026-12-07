@@ -171,7 +171,7 @@ for (const { path, indexable } of PAGES) {
           expect(small, 'targets under 44x44').toEqual([]);
           // Body text: the page's base size and every prose paragraph/list item in <main>.
           // Secondary text (meta lines, tags, captions, notes) is small by design (v1 design §2.2).
-          const SECONDARY = '.muted, .facts, .tags, .role-meta, .role-note, .role-status, .tiles, .tiles-caption, .strip, .toolbar, .copy-status';
+          const SECONDARY = '.muted, .facts, .tags, .role-meta, .role-note, .role-status, .stats, .stats-caption, .strip, .toolbar, .copy-status';
           const tiny = await p.evaluate((secondary) => {
             const out = [];
             if (parseFloat(getComputedStyle(document.body).fontSize) < 16) out.push('body');

@@ -53,3 +53,61 @@ test('AC-10/AC-15: at 360x740 and 390x844 the first viewport has the header, h1,
   }
   await expect(page.locator('header.site-header [data-theme-toggle]')).toHaveAccessibleName(/^Theme: /);
 });
+
+// S05: stats in the body font, flat cards, reduced motion (spec AC-8, AC-19).
+const STUDY = '/work/slack-assistant/';
+
+for (const path of ['/', STUDY]) {
+  test(`AC-8: stat values use the body font, normal word-spacing, tabular-nums (${path})`, async ({ page }) => {
+    await page.goto(path);
+    const s = await page.evaluate(() => {
+      const body = getComputedStyle(document.body).fontFamily;
+      return { body, dds: [...document.querySelectorAll('dl.stats dd')].map((d) => { const c = getComputedStyle(d); return { text: d.textContent, family: c.fontFamily, ws: c.wordSpacing, nums: c.fontVariantNumeric }; }) };
+    });
+    expect(s.dds.length).toBeGreaterThan(0);
+    for (const d of s.dds) {
+      expect(d.family, d.text).toBe(s.body);
+      expect(['normal', '0px'], d.text).toContain(d.ws); // computed 'normal' reads back as 0px
+      expect(d.nums, d.text).toContain('tabular-nums');
+    }
+  });
+}
+
+test('AC-8: home stats are 1 per row under 480 and 2 from 480; case-study .stats-4 are 2 under 768 and 4 from 768', async ({ page }, info) => {
+  const w = page.viewportSize().width;
+  const cols = async (sel) => (await page.locator(sel).first().evaluate((e) => getComputedStyle(e).gridTemplateColumns)).split(' ').length;
+  await page.goto('/');
+  expect(await cols('dl.stats'), `home at ${w}`).toBe(w < 480 ? 1 : 2);
+  await page.goto(STUDY);
+  await expect(page.locator('dl.stats.stats-4')).toHaveCount(1);
+  expect(await cols('dl.stats-4'), `study at ${w}`).toBe(w < 768 ? 2 : 4);
+});
+
+for (const motion of ['no-preference', 'reduce']) {
+  test(`AC-19: cards do not transform on hover (${motion}); reduced motion gives 0s transitions and auto scroll`, async ({ browser, baseURL }, info) => {
+    test.skip(info.project.name !== 'desktop-1440', 'hover needs a mouse');
+    const ctx = await browser.newContext({ ...info.project.use, reducedMotion: motion, baseURL });
+    const page = await ctx.newPage();
+    for (const [path, sel] of [['/', '.card'], ['/work/', '.work-card'], [STUDY, '.pager a']]) {
+      await page.goto(path);
+      const el = page.locator(sel).first();
+      await el.scrollIntoViewIfNeeded();
+      await el.hover();
+      await page.waitForTimeout(400);
+      const s = await el.evaluate((e) => { const c = getComputedStyle(e); return { transform: c.transform, duration: c.transitionDuration, scroll: getComputedStyle(document.documentElement).scrollBehavior }; });
+      expect(s.transform, `${path} ${sel}`).toBe('none');
+      if (motion === 'reduce') {
+        expect(s.duration, `${path} ${sel}`).toMatch(/^0s(, 0s)*$/);
+        expect(s.scroll).toBe('auto');
+      } else expect(s.scroll).toBe('smooth');
+    }
+    await ctx.close();
+  });
+}
+
+test('AC-11: case-study context uses commas and the pager says Previous / Next', async ({ page }) => {
+  await page.goto('/work/eval-suite/');
+  await expect(page.locator('.context')).not.toContainText('·');
+  await expect(page.locator('.pager small')).toHaveText(['Previous', 'Next']);
+  await expect(page.locator('.card-link .arrow, a[href^="/work/"] .arrow')).toHaveCount(0);
+});
