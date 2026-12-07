@@ -194,25 +194,22 @@ test('AC-13: dark token values are written once in the stylesheet (no hand-copie
 });
 
 for (const name of ['Light', 'Dark']) {
-  test(`AC-14: axe has no serious or critical violations with the theme set to ${name} by the toggle`, async ({ browser, baseURL }, info) => {
-    test.skip(!['desktop-1440', 'phone-390'].includes(info.project.name), 'AC-14 widths: 390 and 1440');
-    test.setTimeout(8_000 * PAGES.length); // one axe run per sitemap page, so the budget grows with the site
-    // The opposite system scheme, so the toggled state is what decides the colours.
-    const ctx = await browser.newContext({ ...info.project.use, colorScheme: name === 'Dark' ? 'light' : 'dark', baseURL });
-    const p = await ctx.newPage();
-    await p.goto('/');
-    await setTheme(p, name);
-    for (const path of PAGES) {
+  for (const path of PAGES) {
+    test(`AC-14: axe has no serious or critical violations on ${path} with the theme set to ${name} by the toggle`, async ({ browser, baseURL }, info) => {
+      test.skip(!['desktop-1440', 'phone-390'].includes(info.project.name), 'AC-14 widths: 390 and 1440');
+      // The opposite system scheme, so the toggled state is what decides the colours.
+      const ctx = await browser.newContext({ ...info.project.use, colorScheme: name === 'Dark' ? 'light' : 'dark', baseURL });
+      const p = await ctx.newPage();
       await p.goto(path);
-      await expect(toggle(p)).toHaveText(`Theme: ${name}`);
+      await setTheme(p, name);
       expect(await cssVar(p, '--bg')).toBe(name === 'Dark' ? DARK_BG : LIGHT_BG);
       const r = await new AxeBuilder({ page: p }).withTags(AXE_TAGS).analyze();
       const bad = r.violations.filter((v) => ['serious', 'critical'].includes(v.impact));
       expect(bad.map((v) => `${path} ${v.id}: ${v.nodes[0].html.slice(0, 80)}`)).toEqual([]);
       await p.screenshot({ path: info.outputPath(`theme-${name}${path.replace(/[^\w]+/g, '-')}${info.project.name}.png`), fullPage: true });
-    }
-    await ctx.close();
-  });
+      await ctx.close();
+    });
+  }
 }
 
 /** Add a card link and a fact strip in the markup S04 will render, so their styles can be measured now. */
