@@ -69,7 +69,8 @@ test('extracted text has the name, 10 roles with employers and dates, every skil
 test('cv page module: header link with the real size, PDF output, listed in llms.txt, not in the sitemap', async () => {
   const { ctx, outputs, files } = await buildSite(await loadPages(), { siteUrl: SITE });
   const kb = Math.ceil(ctx.cv.bytes.length / 1024);
-  assert.deepEqual(ctx.nav.at(-1), { href: HREF, label: `Download CV (PDF, ${kb} KB)`, download: true, type: 'application/pdf' });
+  // showcase-redesign S03: the bar shows "Download CV"; the size is sr-only detail (architecture 4.2).
+  assert.deepEqual(ctx.nav.at(-1), { href: HREF, label: 'Download CV', detail: `(PDF, ${kb} KB)`, download: true, type: 'application/pdf' });
   assert.equal(Buffer.compare(Buffer.from(files.get('cv/vlad-andrita-cv.pdf')), Buffer.from(await build())), 0);
   const pdf = outputs.find((o) => o.path === HREF);
   assert.ok(pdf && !pdf.sitemap);
@@ -78,7 +79,7 @@ test('cv page module: header link with the real size, PDF output, listed in llms
   assert.match(pages, new RegExp(`^- \\[CV \\(PDF\\)\\]\\(${SITE}${HREF}\\): .+$`, 'm'));
   // Header on every HTML page; hero and contact buttons on the home page.
   for (const o of outputs.filter((x) => x.file.endsWith('.html'))) {
-    assert.ok(o.body.includes(`<a href="${HREF}" download type="application/pdf">Download CV (PDF, ${kb} KB)</a>`), o.path);
+    assert.match(o.body, new RegExp(`<a class="btn btn-outline btn-cv" href="${HREF}" download type="application/pdf"><svg [^>]*>.*?</svg>Download CV<span class="sr-only"> \\(PDF, ${kb} KB\\)</span></a>`), o.path);
   }
   const home = files.get('index.html');
   const button = `<a class="btn" href="${HREF}" download type="application/pdf">Download CV (PDF, ${kb} KB)</a>`;

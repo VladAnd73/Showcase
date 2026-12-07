@@ -24,7 +24,10 @@
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px; --sp-8: 64px; --sp-9: 96px;
   --tap: 44px; --r-sm: 6px; --r-md: 10px; --r-pill: 999px;
   --dur-fast: 120ms; --dur: 180ms; --ease: cubic-bezier(.2, 0, 0, 1);
+  /* Frame (architecture 4.4a, ADR-0001) */
+  --w-page: 880px; --w-prose: 68ch; --gutter: 16px; --bar-h: 56px; --section-h: 44px;
 }
+@media (min-width: 768px) { :root { --gutter: 32px; } }
 /* Dark token values, written once (only valid while --dark is on). */
 :root {
   --d-bg: var(--dark) #0F1419; --d-surface: var(--dark) #161C23; --d-surface-2: var(--dark) #1D252E;
@@ -39,7 +42,7 @@
 }
 :root[data-theme="dark"] { --dark: ; color-scheme: dark; }
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 104px; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--section-h) + 16px); }
 body { margin: 0; background: var(--bg); color: var(--text); font: var(--fs-body)/1.6 var(--font-sans); overflow-wrap: break-word; transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease); }
 a { color: var(--accent); text-underline-offset: 3px; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
@@ -53,36 +56,54 @@ ul, ol { padding: 0; list-style: none; }
 .skip-link { position: absolute; left: var(--sp-2); top: -100px; z-index: 100; padding: var(--sp-2) var(--sp-4); background: var(--accent); color: var(--accent-contrast); border-radius: var(--r-pill); }
 .skip-link:focus { top: var(--sp-2); outline-color: var(--text); }
 
-/* Layout: site header on top; phone single column; desktop home = identity column + content */
-.layout { max-width: 1200px; margin: 0 auto; }
-main { padding: 0 var(--sp-4) var(--sp-7); max-width: 780px; outline: none; }
+/* Frame (architecture 4.4a, ADR-0001): one centred column, the only page width in the CSS.
+   The site bar, the section row, <main> and the footer row all use it, so their left edges line up. */
+.wrap { width: min(100% - 2 * var(--gutter), var(--w-page)); margin-inline: auto; }
+main { padding-bottom: var(--sp-7); outline: none; }
 main > section { margin-top: var(--sp-8); }
 main > section:first-child { margin-top: var(--sp-5); }
 h2 { font-size: var(--fs-h2); margin-bottom: var(--sp-5); }
 h3 { font-size: var(--fs-h3); font-weight: 650; }
 
-/* Site header (every page; design v2 §4): not sticky, links wrap on phones */
-.site-header { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--sp-4); background: var(--bg); border-bottom: 1px solid var(--rule); padding: 0 var(--sp-4); }
-.site-name { display: inline-flex; align-items: center; min-height: var(--tap); margin-right: auto; font-weight: 700; text-decoration: none; color: var(--text); }
+/* Site header (every page; design §4.1): not sticky, full-width hairline, framed bar.
+   Phone: name | CV | theme, then the nav on a second row. From 640px: one row. */
+.site-header { background: var(--bg); border-bottom: 1px solid var(--rule); }
+.bar { display: grid; grid-template-columns: 1fr auto auto; grid-template-areas: "name cv theme" "nav nav nav"; align-items: center; column-gap: var(--sp-2); }
+.site-name { grid-area: name; justify-self: start; display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 700; text-decoration: none; color: var(--text); }
 .site-name:hover { text-decoration: underline; }
-.site-header nav ul { display: flex; flex-wrap: wrap; column-gap: var(--sp-4); }
-.site-header nav ul:empty { display: none; }
-.site-header nav a { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); font-weight: 500; text-decoration: none; }
-.site-header nav a:hover { text-decoration: underline; }
+.site-nav { grid-area: nav; }
+.site-nav ul { display: flex; flex-wrap: wrap; column-gap: var(--sp-4); }
+.site-nav ul:empty { display: none; }
+.site-nav a { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); font-weight: 500; text-decoration: none; }
+.site-nav a:hover { text-decoration: underline; }
 .site-header a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
-/* Theme toggle (design v2 §3): secondary button, icon + state in text, >= 44x44 */
-.theme-toggle { gap: var(--sp-2); margin: var(--sp-1) 0; padding: 0 var(--sp-3); font-size: var(--fs-small); white-space: nowrap; }
+.btn-outline { border-color: var(--accent); color: var(--accent); }
+.btn-cv { grid-area: cv; gap: var(--sp-2); padding: 0 var(--sp-3); white-space: nowrap; }
+.dl-icon { display: none; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Theme toggle (design v2 §3): secondary button, icon + state in text, >= 44x44; icon only below 640px */
+.theme-toggle { grid-area: theme; gap: var(--sp-2); margin: var(--sp-1) 0; padding: 0 var(--sp-3); font-size: var(--fs-small); white-space: nowrap; }
 .theme-icon { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .theme-icon .fill { fill: currentColor; stroke: none; }
 .theme-icon g { display: none; }
 .theme-toggle[data-state="auto"] .i-auto, .theme-toggle[data-state="light"] .i-light, .theme-toggle[data-state="dark"] .i-dark { display: inline; }
+@media (max-width: 639px) {
+  /* The label stays in the DOM (accessible name "Theme: Auto"), visually hidden (AC-15). */
+  .theme-toggle [data-theme-label] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (min-width: 640px) {
+  .bar { grid-template-columns: auto 1fr auto auto; grid-template-areas: "name nav cv theme"; min-height: var(--bar-h); column-gap: var(--sp-3); }
+  .site-nav ul { flex-wrap: nowrap; justify-content: flex-end; white-space: nowrap; }
+  .dl-icon { display: inline; }
+}
 
-/* Home identity column: the in-page section nav (sticky below the site header on phone/tablet) */
-.identity { position: sticky; top: 0; z-index: 50; background: var(--bg); border-bottom: 1px solid var(--rule); padding: 0 var(--sp-4); }
-.identity nav ul { display: grid; grid-template-columns: repeat(3, 1fr); }
-.identity nav a { display: flex; align-items: center; justify-content: center; min-height: var(--tap); padding: 0 var(--sp-2); font-size: var(--fs-small); font-weight: 500; text-decoration: none; text-align: center; }
-.identity nav a:hover { text-decoration: underline; }
-.identity nav a[aria-current="true"] { text-decoration: underline; text-decoration-thickness: 2px; font-weight: 700; }
+/* Home "On this page" row (design §4.2): sticky, one line; scrolls sideways inside itself when it overflows */
+.section-nav { position: sticky; top: 0; z-index: 50; background: var(--bg); border-bottom: 1px solid var(--rule); }
+.section-nav ul { display: flex; column-gap: var(--sp-4); overflow-x: auto; scrollbar-width: none; }
+.section-nav li { flex: none; }
+.section-nav a { display: inline-flex; align-items: center; min-height: var(--section-h); min-width: var(--tap); border-bottom: 2px solid transparent; font-size: var(--fs-small); font-weight: 500; color: var(--text-muted); text-decoration: none; white-space: nowrap; }
+.section-nav a:hover { color: var(--text); }
+.section-nav a:focus-visible { outline-offset: -3px; } /* the ul clips overflow, so keep the ring inside */
+.section-nav a[aria-current="true"] { color: var(--text); border-bottom-color: var(--accent); }
 
 /* Hero */
 .title-line { font-size: var(--fs-lead); line-height: 1.4; margin-top: var(--sp-2); font-weight: 500; }
@@ -186,20 +207,16 @@ h1 { font-size: var(--fs-h1); font-weight: 700; line-height: 1.1; }
 #contact > p { margin-top: var(--sp-3); }
 #contact .email { font: 1.05rem/1.4 var(--font-mono); overflow-wrap: anywhere; }
 .copy-status { font-size: var(--fs-small); color: var(--text-muted); }
-.site-footer { padding: var(--sp-5) var(--sp-4) var(--sp-7); border-top: 1px solid var(--rule); margin: 0 var(--sp-4); max-width: 780px; color: var(--text-muted); font-size: var(--fs-small); }
+/* Footer (design §4.3): framed row, hairline above, "Back to top" -> #top on every page */
+.site-footer { color: var(--text-muted); font-size: var(--fs-small); }
+.site-footer .wrap { padding: var(--sp-5) 0 var(--sp-7); border-top: 1px solid var(--rule); }
+.site-footer p + p { margin-top: var(--sp-1); }
 .site-footer a { color: var(--accent); }
 
-@media (min-width: 640px) {
-  .identity nav ul { grid-template-columns: repeat(5, auto); justify-content: end; }
-}
 @media (min-width: 768px) {
-  html { scroll-padding-top: 72px; }
-  main { padding: 0 var(--sp-6) var(--sp-7); }
-  .site-header, .identity { padding: 0 var(--sp-6); }
   .cards, .skill-groups { grid-template-columns: repeat(2, 1fr); }
-  .fact-strip { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .fact-strip { grid-template-columns: repeat(4, 1fr); }
   .edu-grid { grid-template-columns: repeat(2, 1fr); }
-  .site-footer { margin: 0 var(--sp-6); }
   .role { display: grid; grid-template-columns: 9rem 1fr; column-gap: var(--sp-5); }
   .role-meta { flex-direction: column; gap: 0; }
   .role h3 { margin-top: 0; }
@@ -210,23 +227,10 @@ h1 { font-size: var(--fs-h1); font-weight: 700; line-height: 1.1; }
 }
 @media (min-width: 768px) and (max-width: 1023px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
 @media (min-width: 1024px) {
-  html { scroll-padding-top: 32px; }
-  .site-header { padding: 0 max(var(--sp-7), calc((100% - 1200px) / 2 + var(--sp-7))); }
   .site-name { font-size: var(--fs-h3); }
-  .layout { padding: 0 var(--sp-7); }
-  main { padding: 0; margin-top: 48px; max-width: 760px; }
-  main > section:first-child { margin-top: 0; }
-  .site-footer { margin: 0; padding-left: 0; max-width: 760px; }
-  .layout-split { display: grid; grid-template-columns: 296px minmax(0, 1fr); column-gap: 64px; align-items: start; }
-  .identity { position: sticky; top: 48px; margin-top: 48px; border: 0; padding: 0; background: transparent; align-self: start; }
-  .identity nav ul { display: block; }
-  .identity nav a { justify-content: flex-start; padding: 0 var(--sp-3); border-left: 2px solid var(--rule); text-align: left; font-size: var(--fs-body); }
-  .identity nav a[aria-current="true"] { border-left-color: var(--accent); }
-  .layout-split .site-footer { grid-column: 2; }
   .strip-list a { grid-template-columns: 10rem 1fr 9rem; }
   .strip-axis { margin-left: 10rem; margin-right: 9rem; }
 }
-@media (min-width: 1280px) { .layout-split { column-gap: 96px; } }
 
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 @media (prefers-reduced-motion: reduce) {
@@ -237,9 +241,9 @@ h1 { font-size: var(--fs-h1); font-weight: 700; line-height: 1.1; }
   :root, :root[data-theme] { --dark: initial; color-scheme: light; }
   :root { --bg: #fff; --surface: #fff; --surface-2: #eee; --text: #000; --text-muted: #333; --accent: #000; --accent-soft: #fff; --rule: #bbb; }
   body { font-size: 11pt; }
-  .site-header, .identity, .toolbar, .strip, [data-js-only], .skip-link { display: none !important; }
-  .layout { display: block; padding: 0; }
-  main, .site-footer { max-width: none; margin: 0; padding: 0; }
+  .site-header, .section-nav, .toolbar, .strip, [data-js-only], .skip-link { display: none !important; }
+  .wrap { width: auto; margin: 0; }
+  main, .site-footer .wrap { padding: 0; }
   .role, .card, .tile { break-inside: avoid; }
   #experience[data-view="compact"] .role-bullets { display: block; }
   a[href^="http"]::after { content: " (" attr(href) ")"; }

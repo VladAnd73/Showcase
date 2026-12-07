@@ -5,17 +5,15 @@ import { esc, cvDate, cvRange, extLink } from '../lib.mjs';
 import { jsonLd } from './seo.mjs';
 import { layout } from './layout.mjs';
 
-const NAV = [
-  ['ai-work', 'AI work'],
-  ['experience', 'Experience'],
-  ['skills', 'Skills'],
-  ['education', 'Education'],
-  ['contact', 'Contact'],
+/** Home sections in page order: the "On this page" row (architecture 4.3). Every id exists in homeBody(). */
+export const SECTIONS = [
+  { id: 'about', label: 'About' },
+  { id: 'ai-work', label: 'AI work' },
+  { id: 'experience', label: 'Experience' },
+  { id: 'skills', label: 'Skills' },
+  { id: 'education', label: 'Education' },
+  { id: 'contact', label: 'Contact' },
 ];
-
-function nav() {
-  return `<nav aria-label="Sections"><ul>${NAV.map(([id, label]) => `<li><a href="#${id}">${esc(label)}</a></li>`).join('')}</ul></nav>`;
-}
 
 const time = (ym) => (ym ? `<time datetime="${esc(ym)}">${esc(cvDate(ym))}</time>` : 'present');
 const periodsHtml = (r) => r.periods.map((p) => `${time(p.start)} – ${time(p.end)}`).join(' and ');
@@ -122,14 +120,6 @@ function education(content) {
 <div><h3>Languages</h3><dl class="langs"><dt>${esc(languages.native[0])}</dt><dd>native</dd><dt>English</dt><dd><ul class="cefr">${cefr}</ul><span class="muted">CEFR levels</span></dd></dl></div></div>`;
 }
 
-/** Home's identity column: the in-page section nav (one site header per page, design §6). */
-export function identity() {
-  return `<div class="identity" id="top">
-${nav()}
-</div>
-`;
-}
-
 /** Link text for the CV PDF, shared by the header (src/pages/cv.mjs), the hero and the contact section (spec 7.4). */
 export const cvLabel = (cv) => `Download CV (PDF, ${cv.kb} KB)`;
 
@@ -139,7 +129,7 @@ const cvButton = (cv) => (cv ? `<a class="btn" href="${esc(cv.href)}" download t
 /** <main> contents of the home page. cv = ctx.cv (null in tests without the CV module). */
 export function homeBody(content, cv = null) {
   const { person, contact } = content;
-  return `<section class="hero" aria-labelledby="hero-title">
+  return `<section class="hero" id="about" aria-labelledby="hero-title">
 <h1 id="hero-title">${esc(person.name)}</h1>
 <p class="title-line">${esc(person.title)}</p>
 <ul class="facts"><li>${esc(person.locality)}, ${esc(person.country)}</li><li>${esc(person.permit)}</li><li>QA since 2012</li></ul>
@@ -187,7 +177,7 @@ export function homePage(ctx) {
     jsonLd: jsonLd(content, siteUrl),
     ogType: 'profile',
     scripts: ['/assets/main.js'],
-    before: identity(),
+    sections: SECTIONS,
   };
 }
 

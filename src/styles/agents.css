@@ -1,5 +1,5 @@
 /* /ai-agents/. Everything is scoped under .page-agents (architecture 4.3). */
-.page-agents { padding-top: var(--sp-5); max-width: 760px; }
+.page-agents { padding-top: var(--sp-5); }
 .page-agents h1 { font-size: var(--fs-h1); }
 .page-agents .lead-in { margin-top: var(--sp-3); color: var(--text-muted); }
 .page-agents section { margin-top: var(--sp-6); }

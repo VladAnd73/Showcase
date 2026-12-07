@@ -1,7 +1,6 @@
 // /cv/vlad-andrita-cv.pdf: the CV as a PDF built from src/content.mjs (spec 7, architecture 4.8).
 // prepare() builds it once and puts it on ctx.cv, so the header, hero and contact links show its real size.
 import { cvPdf } from '../cv/pdf.mjs';
-import { cvLabel } from '../render/page.mjs';
 
 export const order = 30;
 
@@ -13,7 +12,8 @@ export async function prepare(ctx) {
 }
 
 export function nav(ctx) {
-  return { href: ctx.cv.href, label: cvLabel(ctx.cv), download: true, type: 'application/pdf' };
+  // The bar shows "Download CV"; the size is sr-only `detail`, so textContent still equals cvLabel() (architecture 4.2).
+  return { href: ctx.cv.href, label: 'Download CV', detail: `(PDF, ${ctx.cv.kb} KB)`, download: true, type: 'application/pdf' };
 }
 
 export function render(ctx) {

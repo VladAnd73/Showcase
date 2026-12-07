@@ -31,7 +31,7 @@ async function fixture() {
   const cv = page('cv.mjs', {
     order: 30,
     prepare: (ctx) => { ctx.cv = { href: '/cv/x.pdf', bytes: new Uint8Array([37, 80, 68, 70]), kb: 1 }; },
-    nav: (ctx) => ({ href: ctx.cv.href, label: `CV (PDF, ${ctx.cv.kb} KB)`, download: true, type: 'application/pdf' }),
+    nav: (ctx) => ({ href: ctx.cv.href, label: 'Download CV', detail: `(PDF, ${ctx.cv.kb} KB)`, download: true, type: 'application/pdf' }),
     render: (ctx) => [{ path: ctx.cv.href, body: ctx.cv.bytes, llms: { title: 'CV (PDF)', description: 'Generated CV.' } }],
   });
   return [...real, cv, work].sort((a, b) => a.mod.order - b.mod.order);
@@ -44,7 +44,13 @@ test('the real registry: home and work outputs; 404 is not indexable', async () 
   for (const f of ['robots.txt', 'sitemap.xml', 'llms.txt', 'index.md', '_headers']) assert.ok(files.has(f), f);
   const home = files.get('index.html');
   assert.equal((home.match(/<header[ >]/g) || []).length, 1, 'one header per page');
-  assert.match(home, /<div class="identity" id="top">\s*<nav aria-label="Sections">/);
+  // S03: the home section nav is the sticky "On this page" row before <main>, About (#about = the hero) first;
+  // the identity side column and the split layout are gone.
+  assert.match(home, /<nav class="section-nav" aria-label="On this page"><div class="wrap"><ul><li><a href="#about">About<\/a><\/li><li><a href="#ai-work">AI work<\/a>/);
+  assert.match(home, /<section class="hero" id="about"/);
+  assert.ok(home.indexOf('aria-label="On this page"') < home.indexOf('<main'));
+  for (const old of ['layout-split', 'class="layout', 'identity', 'aria-label="Sections"']) assert.ok(!home.includes(old), old);
+  assert.ok(!files.get('404.html').includes('On this page'), 'section nav is home only');
   assert.match(home, /<a class="site-name" href="\/" aria-current="page">Vlad Andrita<\/a>/);
   assert.match(files.get('404.html'), /<a class="site-name" href="\/">Vlad Andrita<\/a>/);
   assert.match(files.get('404.html'), /noindex, follow/);
@@ -118,21 +124,22 @@ test('index.md is the v1 home markdown, then each output\'s md section in output
 test('layout: one site header, nav from the modules in order, aria-current="page" on the current link', async () => {
   const { files } = await buildSite(await fixture(), { siteUrl: SITE });
   const work = files.get('work/index.html');
-  const header = work.match(/<header class="site-header">[\s\S]*?<\/header>/)[0];
+  const header = work.match(/<header class="site-header" id="top">\n<div class="wrap bar">[\s\S]*?<\/header>/)[0];
   assert.equal((work.match(/<header[ >]/g) || []).length, 1);
   assert.match(header, /<a class="site-name" href="\/">Vlad Andrita<\/a>/);
+  // S03: the nav list holds the page links only; a download item (the CV) is the bar button after the nav,
+  // its size as sr-only detail (textContent stays "Download CV (PDF, 1 KB)").
   const links = [...header.matchAll(/<li><a ([^>]*)>([^<]*)<\/a><\/li>/g)].map((m) => [m[2], m[1]]);
-  assert.deepEqual(links, [
-    ['Case studies', 'href="/work/" aria-current="page"'],
-    ['CV (PDF, 1 KB)', 'href="/cv/x.pdf" download type="application/pdf"'],
-  ]);
+  assert.deepEqual(links, [['Case studies', 'href="/work/" aria-current="page"']]);
+  assert.match(header, /<nav class="site-nav" aria-label="Site"><ul>.*<\/ul><\/nav>\n<a class="btn btn-outline btn-cv" href="\/cv\/x.pdf" download type="application\/pdf"><svg class="dl-icon"[^>]*>.*?<\/svg>Download CV<span class="sr-only"> \(PDF, 1 KB\)<\/span><\/a>/);
+  assert.ok(header.indexOf('btn-cv') < header.indexOf('data-theme-toggle'), 'CV before the toggle');
   // On a case study, nothing in the header is current (exact match only); on / only the home link.
   assert.ok(!files.get('work/a/index.html').match(/<header[\s\S]*?<\/header>/)[0].includes('aria-current'));
   const home = files.get('index.html').match(/<header[\s\S]*?<\/header>/)[0];
   assert.deepEqual([...home.matchAll(/aria-current="page"/g)].length, 1);
   assert.match(home, /href="\/" aria-current="page"/);
   // Skeleton order: skip link, header, main#content, footer.
-  const order = ['class="skip-link"', '<header class="site-header">', '<main id="content" tabindex="-1">', '<footer class="site-footer">'].map((s) => work.indexOf(s));
+  const order = ['class="skip-link"', '<header class="site-header" id="top">', '<main id="content" tabindex="-1" class="wrap">', '<footer class="site-footer"><div class="wrap">', '<a href="#top">Back to top</a>'].map((s) => work.indexOf(s));
   assert.ok(order.every((v, i) => v > -1 && (i === 0 || v > order[i - 1])), String(order));
 });
 
@@ -145,7 +152,10 @@ test('layout head: canonical from path, og:type, JSON-LD only when given, script
   assert.match(doc, /<meta property="og:type" content="article">/);
   assert.ok(!doc.includes('profile:first_name'));
   assert.match(doc, /<script type="module" src="\/assets\/x.js"><\/script>\n<\/head>/);
-  assert.match(doc, /<main id="content" tabindex="-1" class="page-work">/);
+  assert.match(doc, /<main id="content" tabindex="-1" class="wrap page-work">/);
+  assert.ok(!doc.includes('section-nav'), 'no section nav without sections');
+  const withSections = layout(ctx, { path: '/x/', title: 'X', description: 'X', body: '<h1 id="a">X</h1>', sections: [{ id: 'a', label: 'A & B' }] });
+  assert.match(withSections, /<\/header>\n<nav class="section-nav" aria-label="On this page"><div class="wrap"><ul><li><a href="#a">A &amp; B<\/a><\/li><\/ul><\/div><\/nav>\n<main /);
   const parsed = JSON.parse(doc.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
   assert.equal(parsed['@type'], 'Article');
   assert.equal(parsed.author['@id'], `${SITE}/#person`);
