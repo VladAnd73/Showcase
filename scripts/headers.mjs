@@ -32,6 +32,7 @@ export const CONTENT_TYPES = {
   '.png': 'image/png',
   '.ico': 'image/x-icon',
   '.webmanifest': 'application/manifest+json',
+  '.pdf': 'application/pdf',
 };
 
 /** dist/_headers for static hosts that read it (Netlify, Cloudflare Pages). */

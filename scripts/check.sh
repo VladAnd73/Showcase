@@ -21,6 +21,12 @@ node scripts/privacy-scan.mjs --self-test
 step "privacy scan: tracked files + git history + dist/"
 node scripts/privacy-scan.mjs
 
+step "PDF privacy check: self-test (generated bad PDFs fail, the clean CV passes)"
+node scripts/pdf-scan.mjs --self-test
+
+step "PDF privacy check: dist/cv/vlad-andrita-cv.pdf"
+node scripts/pdf-scan.mjs dist/cv/vlad-andrita-cv.pdf
+
 step "npm audit (high/critical)"
 set +e
 audit_json="$(npm audit --audit-level=high --json 2>/dev/null)"

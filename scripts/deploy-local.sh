@@ -62,4 +62,15 @@ for loc in "${LOCS[@]}"; do
   echo "ok 200 + CSP  $url"
 done
 
+# The CV PDF is not in the sitemap (spec 7): 200, application/pdf and the same CSP.
+pdf_url="http://localhost:$PORT/cv/vlad-andrita-cv.pdf"
+headers="$(curl -sS -o /dev/null -D - "$pdf_url" | tr -d '\r')" || { echo "deploy: $pdf_url not reachable; see $LOG_FILE" >&2; exit 1; }
+status="$(head -n1 <<<"$headers" | cut -d' ' -f2)"
+ctype="$(grep -i '^content-type:' <<<"$headers" | cut -d' ' -f2-)"
+csp="$(grep -i '^content-security-policy:' <<<"$headers" | cut -d' ' -f2-)"
+[[ "$status" == 200 ]] || { echo "deploy: $pdf_url answered $status, expected 200" >&2; exit 1; }
+[[ "$ctype" == application/pdf ]] || { echo "deploy: $pdf_url has Content-Type '$ctype', expected application/pdf" >&2; exit 1; }
+[[ "$csp" == "$EXPECTED_CSP" ]] || { echo "deploy: $pdf_url has no or a different Content-Security-Policy header" >&2; exit 1; }
+echo "ok 200 + application/pdf + CSP  $pdf_url"
+
 echo "Deployed: http://localhost:$PORT/  (files: $DEPLOY_DIR/site, log: $LOG_FILE)"

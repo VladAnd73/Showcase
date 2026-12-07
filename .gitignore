@@ -6,3 +6,5 @@ playwright-report/
 blob-report/
 .cache/
 *.log
+# The CV PDF is built from src/content.mjs; no PDF is ever committed (spec 7.1, AC-20).
+*.pdf
