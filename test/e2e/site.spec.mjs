@@ -13,7 +13,8 @@ test('first viewport shows name, title, location, permit, email, LinkedIn and Gi
     page.getByRole('heading', { level: 1 }),
     page.locator('.title-line'),
     page.locator('.facts'),
-    page.locator('.hero .btn-primary'),
+    page.locator('.hero .btn-primary', { hasText: 'Download CV' }),
+    page.locator('.hero .btn-outline', { hasText: 'Email' }),
     page.locator('.hero a[href*="linkedin.com"]'),
     page.locator('.hero a[href*="github.com"]'),
   ]) {

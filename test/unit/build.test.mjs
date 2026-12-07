@@ -187,7 +187,7 @@ test('main.css keeps the v1 tokens and adds the v2 tokens in light and dark', as
   const light = css.slice(0, css.indexOf('/* Dark token values'));
   const dark = css.slice(css.indexOf('/* Dark token values'), css.indexOf('@media (prefers-color-scheme: dark)'));
   for (const t of ['--bg', '--surface', '--surface-2', '--text', '--text-muted', '--accent', '--border', '--rule', '--dur', '--ease', '--tap']) assert.match(light, new RegExp(`${t}:`), t);
-  for (const t of ['--surface-raised', '--shadow-2', '--gate', '--gate-soft']) {
+  for (const t of ['--gate', '--gate-soft']) {
     assert.match(light, new RegExp(`${t}: var\\(--d-${t.slice(2)}, `), `${t} light`);
     assert.match(dark, new RegExp(`--d-${t.slice(2)}: var\\(--dark\\) `), `${t} dark`);
   }

@@ -69,8 +69,8 @@ export function head(content, siteUrl, { title, description, path = '/', noindex
 <meta name="description" content="${esc(description)}">
 <meta name="robots" content="${noindex ? 'noindex, follow' : 'index, follow'}">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#FBFBF9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0F1419" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F7F8F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11161C" media="(prefers-color-scheme: dark)">
 ${noindex ? '' : `<link rel="canonical" href="${esc(url)}">
 <link rel="alternate" type="text/markdown" href="/index.md">
 <meta property="og:type" content="${esc(ogType)}">

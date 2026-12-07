@@ -6,8 +6,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 
-const LIGHT_BG = '#FBFBF9';
-const DARK_BG = '#0F1419';
+const LIGHT_BG = '#F7F8F6';
+const DARK_BG = '#11161C';
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 // e2e.sh builds before Playwright runs, so dist/sitemap.xml is the page list (as in pages.spec).
@@ -156,7 +156,7 @@ test('AC-12: stored Dark under a light system scheme is already dark at the firs
     await p.goto(path, { waitUntil: 'domcontentloaded' });
     const shot = await p.screenshot({ clip: { x: 0, y: 0, width: 1, height: 1 } });
     const [r, g, b] = firstPixel(shot);
-    const want = [15, 20, 25]; // DARK_BG
+    const want = [17, 22, 28]; // DARK_BG
     expect([r, g, b].every((v, i) => Math.abs(v - want[i]) <= 2), `${path}: top-left pixel rgb(${r}, ${g}, ${b})`).toBe(true);
   }
   await ctx.close();
@@ -185,10 +185,9 @@ test('AC-12: theme-init.js is a classic synchronous script in <head> before the 
 test('AC-13: dark token values are written once in the stylesheet (no hand-copied duplicate block)', async ({ request }, info) => {
   test.skip(info.project.name !== 'desktop-1440', 'once per run');
   const css = await (await request.get('/assets/main.css')).text();
-  for (const hex of ['#0F1419', '#161C23', '#1D252E', '#E6E9EE', '#A3ADBA', '#4CC38A', '#163428', '#5C6776', '#2A333D', '#1A2129', '#F0B45C', '#2E2414']) {
+  for (const hex of ['#11161C', '#171E26', '#1E2630', '#E7EAEE', '#A6B0BC', '#5CC896', '#0E1A14', '#173326', '#66717F', '#27313B', '#F0B45C', '#2E2414']) {
     const n = css.split(hex).length - 1;
-    // #0F1419 is both --bg and --accent-contrast in dark (v1 values), so it appears twice, once per token.
-    expect(n, hex).toBe(hex === '#0F1419' ? 2 : 1);
+    expect(n, hex).toBe(1);
   }
   for (const [, name] of css.matchAll(/(--d-[\w-]+):/g)) expect(css.split(`${name}:`).length - 1, `${name} defined once`).toBe(1);
 });

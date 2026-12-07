@@ -32,9 +32,11 @@ test('AC-18/AC-2: "Download CV (PDF, N KB)" with the real size, download and typ
     await expect(link, scope).toHaveAttribute('download', '');
     await expect(link, scope).toHaveAttribute('type', 'application/pdf');
   }
-  // The hero button sits right after Email.
+  // The hero CV is the primary button and comes first; Email (outlined) follows it.
+  expect(await page.locator('.hero .contact-buttons > a').first().getAttribute('href')).toBe(HREF);
+  await expect(page.locator('.hero a.btn-primary')).toHaveAttribute('href', HREF);
   const next = await page.locator('.hero a.btn-primary').evaluate((a) => a.nextElementSibling?.getAttribute('href'));
-  expect(next).toBe(HREF);
+  expect(next).toMatch(/^mailto:/);
   // Every other page carries the header link too.
   for (const p of ['/work/', '/ai-agents/', '/404.html']) {
     await page.goto(p);
@@ -53,7 +55,7 @@ test('AC-17: at 360x740 the Download CV button is in the first viewport', async 
   test.skip(info.project.name !== 'phone-360', '360x740 only');
   await page.goto('/');
   expect(page.viewportSize()).toEqual({ width: 360, height: 740 });
-  for (const loc of [page.locator(`.hero a[href="${HREF}"]`), page.locator('.hero a.btn-primary', { hasText: 'Email' })]) {
+  for (const loc of [page.locator(`.hero a[href="${HREF}"]`), page.locator('.hero a.btn-outline', { hasText: 'Email' })]) {
     await expect(loc).toBeVisible();
     const box = await loc.boundingBox();
     expect(box.y + box.height, 'inside the first viewport').toBeLessThanOrEqual(740);

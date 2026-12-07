@@ -232,7 +232,7 @@ test('AC-17: at 360x740 the home first viewport shows the hero facts and Email b
   const h1 = await page.locator('h1').boundingBox();
   expect(header.y).toBe(0);
   expect(header.y + header.height).toBeLessThanOrEqual(h1.y);
-  for (const loc of [page.locator('h1'), page.locator('.title-line'), page.locator('.facts li', { hasText: 'Timisoara, Romania' }), page.locator('.facts li', { hasText: 'EU work permit' }), page.locator('.hero a.btn-primary', { hasText: 'Email' })]) {
+  for (const loc of [page.locator('h1'), page.locator('.title-line'), page.locator('.facts li', { hasText: 'Timisoara, Romania' }), page.locator('.facts li', { hasText: 'EU work permit' }), page.locator('.hero a.btn-primary', { hasText: 'Download CV' })]) {
     await expect(loc).toBeVisible();
     const box = await loc.boundingBox();
     expect(box.y + box.height, 'inside the first viewport').toBeLessThanOrEqual(740);
