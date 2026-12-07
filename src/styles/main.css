@@ -102,6 +102,7 @@ h1 { font-size: var(--fs-h1); font-weight: 700; line-height: 1.1; }
 
 /* Headline tiles */
 .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-3); margin-top: var(--sp-5); }
+@media (max-width: 479px) { .tiles { grid-template-columns: 1fr; } } /* two columns are too narrow for "65 in 9 weeks" on one line */
 .tile { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r-md); padding: var(--sp-4); box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
 .tile dd { order: -1; margin: 0 0 var(--sp-2); font: 700 var(--fs-number)/1 var(--font-mono); color: var(--accent); }
 .tile dt { font-size: var(--fs-small); line-height: 1.4; }
@@ -113,12 +114,12 @@ h1 { font-size: var(--fs-h1); font-weight: 700; line-height: 1.1; }
 /* Card: a clear edge, a quiet lift on hover/focus-within (design v2 §1, §2.4); the title link is the only card link */
 .card { background: var(--surface); border: 1px solid var(--rule); border-color: color-mix(in srgb, var(--border) 40%, var(--rule)); border-radius: var(--r-md); padding: 20px; box-shadow: 0 1px 2px rgb(0 0 0 / .06); transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), background-color var(--dur) var(--ease), border-color var(--dur) var(--ease); }
 .card:hover, .card:focus-within { transform: translateY(-2px); box-shadow: var(--shadow-2); background: var(--surface-raised); border-color: var(--border); }
-/* "Read the case study ->" (markup by S04: <a class="card-link" href="…">Read the case study <span class="arrow" aria-hidden="true">→</span></a>) */
+/* "Read the case study ->" link (markup by S04) */
 .card-link { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--tap); margin-top: var(--sp-2); font-weight: 600; text-decoration: none; }
 .card-link:hover, .card-link:focus-visible { text-decoration: underline; }
 .card-link .arrow { display: inline-block; transition: transform var(--dur-fast) var(--ease); }
 .card-link:hover .arrow, .card-link:focus-visible .arrow { transform: translateX(2px); }
-/* Fact strip (design v2 §5.2): <dl class="fact-strip"><div><dt>label</dt><dd>value</dd></div>…</dl> */
+/* Fact strip (design v2 §5.2): dl.fact-strip > div > dt + dd */
 .fact-strip { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-3); }
 .fact-strip > div { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r-md); padding: var(--sp-4); }
 .fact-strip dd { order: -1; margin: 0 0 var(--sp-1); font: 700 var(--fs-fact)/1.1 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--accent); }
