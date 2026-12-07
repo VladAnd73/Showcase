@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build, copy the build OUTSIDE the worktree to $HOME/deployments/showcase/, (re)start a
-# detached static server with the security headers on http://localhost:8080, verify with curl.
+# detached static server with the security headers on http://localhost:8080 (bound to ${HOST:-0.0.0.0}, so the Docker host can reach it; HOST=127.0.0.1 for loopback only), verify with curl.
 # Idempotent: stops the previous server first. Survives the calling shell (setsid nohup).
 source "$(dirname "$0")/lib.sh"
 
@@ -40,7 +40,7 @@ mv "$DEPLOY_DIR/site/.server" "$DEPLOY_DIR/server"
 
 step "start server on :$PORT"
 cd "$DEPLOY_DIR"
-setsid nohup node "$DEPLOY_DIR/server/serve.mjs" --root "$DEPLOY_DIR/site" --port "$PORT" >"$LOG_FILE" 2>&1 < /dev/null &
+setsid nohup node "$DEPLOY_DIR/server/serve.mjs" --root "$DEPLOY_DIR/site" --port "$PORT" --host "${HOST:-0.0.0.0}" >"$LOG_FILE" 2>&1 < /dev/null &
 echo $! > "$PID_FILE"
 
 step "verify"
