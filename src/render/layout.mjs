@@ -13,7 +13,7 @@ function navLink(item, path) {
 }
 
 /** Download arrow for the bar's CV button (comma-separated path numbers, see THEME_ICON). */
-const DL_ICON = '<svg class="dl-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12,4v11M7,10l5,5,5-5M5,20h14"/></svg>';
+export const DL_ICON = '<svg class="dl-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12,4v11M7,10l5,5,5-5M5,20h14"/></svg>';
 
 /** A `download` nav item (the CV) as the bar's outlined button, after the nav (architecture 4.2).
  *  `detail` is visually hidden: the label stays short, the accessible name and textContent keep the size. */

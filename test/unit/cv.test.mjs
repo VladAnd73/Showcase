@@ -82,7 +82,8 @@ test('cv page module: header link with the real size, PDF output, listed in llms
     assert.match(o.body, new RegExp(`<a class="btn btn-outline btn-cv" href="${HREF}" download type="application/pdf"><svg [^>]*>.*?</svg>Download CV<span class="sr-only"> \\(PDF, ${kb} KB\\)</span></a>`), o.path);
   }
   const home = files.get('index.html');
-  const button = `<a class="btn" href="${HREF}" download type="application/pdf">Download CV (PDF, ${kb} KB)</a>`;
+  const DL = home.match(/<svg class="dl-icon"[^>]*>.*?<\/svg>/)[0];
+  const button = `<a class="btn btn-primary" href="${HREF}" download type="application/pdf">${DL}Download CV (PDF, ${kb} KB)</a>`;
   assert.ok(home.split('<section class="hero"')[1].split('</section>')[0].includes(button));
   assert.ok(home.split('<section id="contact"')[1].split('</section>')[0].includes(button));
 });

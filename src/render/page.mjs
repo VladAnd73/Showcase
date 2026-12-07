@@ -3,7 +3,7 @@
 // no inline event handlers. JS-only controls carry `hidden` + `data-js-only`.
 import { esc, cvDate, cvRange, extLink } from '../lib.mjs';
 import { jsonLd } from './seo.mjs';
-import { layout } from './layout.mjs';
+import { layout, DL_ICON } from './layout.mjs';
 
 /** Home sections in page order: the "On this page" row (architecture 4.3). Every id exists in homeBody(). */
 export const SECTIONS = [
@@ -124,7 +124,7 @@ function education(content) {
 export const cvLabel = (cv) => `Download CV (PDF, ${cv.kb} KB)`;
 
 /** The CV download button, or nothing before the CV module has set ctx.cv. */
-const cvButton = (cv) => (cv ? `<a class="btn" href="${esc(cv.href)}" download type="application/pdf">${esc(cvLabel(cv))}</a>` : '');
+const cvButton = (cv) => (cv ? `<a class="btn btn-primary" href="${esc(cv.href)}" download type="application/pdf">${DL_ICON}${esc(cvLabel(cv))}</a>` : '');
 
 /** <main> contents of the home page. cv = ctx.cv (null in tests without the CV module). */
 export function homeBody(content, cv = null) {
@@ -134,8 +134,8 @@ export function homeBody(content, cv = null) {
 <p class="title-line">${esc(person.title)}</p>
 <ul class="facts"><li>${esc(person.locality)}, ${esc(person.country)}</li><li>${esc(person.permit)}</li><li>QA since 2012</li></ul>
 <p class="contact-buttons">
-<a class="btn btn-primary" href="mailto:${esc(contact.email)}">Email</a>
 ${cvButton(cv)}
+<a class="btn btn-outline" href="mailto:${esc(contact.email)}">Email</a>
 ${extLink(contact.linkedin, 'LinkedIn', 'btn')}
 ${extLink(contact.github, 'GitHub', 'btn')}
 </p>
