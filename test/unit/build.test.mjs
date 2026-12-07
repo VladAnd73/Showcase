@@ -192,7 +192,8 @@ test('main.css keeps the v1 tokens and adds the v2 tokens in light and dark', as
     assert.match(dark, new RegExp(`--d-${t.slice(2)}: var\\(--dark\\) `), `${t} dark`);
   }
   assert.match(light, /--note-bg: var\(--surface-2\);/);
-  assert.match(light, /--fs-fact: clamp\(1\.5rem, 1\.2rem \+ 1\.2vw, 2rem\);/);
+  assert.match(light, /--fs-stat: clamp\(1\.75rem, 1\.4rem \+ 1\.4vw, 2\.5rem\);/);
+  assert.doesNotMatch(light, /--fs-fact|--fs-number/);
   assert.match(light, /--gate: var\(--d-gate, #8A4B00\);/);
   assert.match(dark, /--d-gate: var\(--dark\) #F0B45C;/);
 });

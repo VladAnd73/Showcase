@@ -83,14 +83,14 @@ function boldify(text, bold) {
 }
 
 function headlines(content) {
-  return `<dl class="tiles">${content.headlines.map((h) => `<div class="tile"><dt>${esc(h.label)}</dt><dd>${esc(h.number)}</dd></div>`).join('')}</dl>
-<p class="tiles-caption">${esc(content.headlinesCaption)}</p>`;
+  return `<dl class="stats">${content.headlines.map((h) => `<div><dt>${esc(h.label)}</dt><dd>${esc(h.number)}</dd></div>`).join('')}</dl>
+<p class="stats-caption">${esc(content.headlinesCaption)}</p>`;
 }
 
 function aiWork(content) {
   const card = (c) => {
     const tags = c.tags.length ? `<ul class="tags" aria-label="Tools">${c.tags.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '';
-    const more = c.caseStudy ? `<p><a class="card-link" href="/work/${esc(c.caseStudy)}/" aria-label="Read the case study: ${esc(c.title)}">Read the case study<span aria-hidden="true"> →</span></a></p>` : '';
+    const more = c.caseStudy ? `<p><a class="card-link" href="/work/${esc(c.caseStudy)}/" aria-label="Read the case study: ${esc(c.title)}">Read the case study</a></p>` : '';
     return `<article class="card"><h3>${esc(c.title)}</h3><p>${boldify(c.text, c.bold)}</p>${tags}${more}</article>`;
   };
   return `<p class="lead-in">${esc(content.aiIntro)}</p>

@@ -98,7 +98,7 @@ test('the built pages: structure, DOM order, JSON-LD, titles, text outputs', asy
     const h = o.body;
     const at = (s) => { const k = h.indexOf(s); assert.ok(k >= 0, `${slug}: missing ${s}`); return k; };
     const cs = caseStudies[i];
-    const order = ['<h1>', context, ...(cs.facts.length ? ['<dl class="facts-strip">'] : []), '>Problem</h2>', '>Approach</h2>', '>Result</h2>', '>Not published</h2>', sourceLine, 'href="/#role-homekey"'];
+    const order = ['<h1>', context, ...(cs.facts.length ? ['<dl class="stats stats-4">'] : []), '>Problem</h2>', '>Approach</h2>', '>Result</h2>', '>Not published</h2>', sourceLine, 'href="/#role-homekey"'];
     const pos = order.map(at);
     assert.deepEqual(pos, [...pos].sort((a, b) => a - b), `${slug}: DOM order`);
     if (!cs.facts.length) assert.ok(!h.includes('<dl'));

@@ -211,36 +211,13 @@ for (const name of ['Light', 'Dark']) {
   }
 }
 
-/** Add a card link and a fact strip in the markup S04 will render, so their styles can be measured now. */
-async function addSamples(page) {
-  await page.evaluate(() => {
-    const card = document.querySelector('.card');
-    const a = document.createElement('a');
-    a.className = 'card-link';
-    a.href = '#';
-    a.append('Read the case study ');
-    const arrow = document.createElement('span');
-    arrow.className = 'arrow';
-    arrow.setAttribute('aria-hidden', 'true');
-    arrow.textContent = '→';
-    a.append(arrow);
-    card.append(a);
-    const dl = document.createElement('dl');
-    dl.className = 'fact-strip';
-    dl.innerHTML = [['7', 'projects'], ['up to 8', 'workers'], ['65', 'questions'], ['56', 'bugs']]
-      .map(([v, l]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join('');
-    card.parentElement.after(dl);
-  });
-}
-
-test('AC-15: with reduced motion, durations are 0s on cards, buttons and links, hover does not transform, scroll is auto', async ({ browser, baseURL }, info) => {
+test('AC-15: with reduced motion, durations are 0s on cards, buttons and links, hover does not transform (with or without the preference), scroll is auto', async ({ browser, baseURL }, info) => {
   test.skip(info.project.name !== 'desktop-1440', 'hover needs a mouse');
   for (const motion of ['no-preference', 'reduce']) {
     const ctx = await browser.newContext({ ...info.project.use, reducedMotion: motion, baseURL });
     const p = await ctx.newPage();
     await p.goto('/');
-    await addSamples(p);
-    const timing = await p.evaluate(() => ['.card', '.btn', '.theme-toggle', 'a', 'a.card-link[href="#"]', 'a.card-link[href="#"] .arrow', 'body'].map((sel) => {
+    const timing = await p.evaluate(() => ['.card', '.btn', '.theme-toggle', 'a', 'a.card-link', 'body'].map((sel) => {
       const cs = getComputedStyle(document.querySelector(sel));
       return `${sel} ${cs.transitionDuration} ${cs.animationDuration}`;
     }));
@@ -249,19 +226,14 @@ test('AC-15: with reduced motion, durations are 0s on cards, buttons and links, 
     await card.hover();
     await p.waitForTimeout(400); // longer than --dur, so a running transition has finished
     const cardTransform = await card.evaluate((e) => getComputedStyle(e).transform);
-    await p.locator('a.card-link[href="#"]').hover();
-    await p.waitForTimeout(400);
-    const arrowTransform = await p.locator('a.card-link[href="#"] .arrow').evaluate((e) => getComputedStyle(e).transform);
     const scroll = await p.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
     if (motion === 'reduce') {
       for (const t of timing) expect(t, t).toMatch(/ 0s(, 0s)* 0s(, 0s)*$/);
       expect(cardTransform).toBe('none');
-      expect(arrowTransform).toBe('none');
       expect(scroll).toBe('auto');
     } else {
-      // The same checks can fail: without the preference the card lifts 2px and the arrow nudges 2px.
-      expect(cardTransform).toBe('matrix(1, 0, 0, 1, 0, -2)');
-      expect(arrowTransform).toBe('matrix(1, 0, 0, 1, 2, 0)');
+      // Cards are flat (design 5.3): no transform with the preference either; only the border colour moves.
+      expect(cardTransform).toBe('none');
       expect(scroll).toBe('smooth');
       expect(timing.find((t) => t.startsWith('.card '))).not.toMatch(/^\.card 0s/);
     }
@@ -303,37 +275,35 @@ for (const scheme of ['light', 'dark']) {
   });
 }
 
-test('design §1/§2.4: cards have an edge and lift on hover; .card-link is a 44px affordance; fact strips use --fs-fact mono', async ({ page }, info) => {
+test('design 5.3: cards are flat 12px-radius boxes with a 1px edge; .card-link is a 44px affordance; stats use --fs-stat in the body font', async ({ page }, info) => {
   await page.goto('/');
-  await addSamples(page);
   const s = await page.evaluate(() => {
     const card = getComputedStyle(document.querySelector('.card'));
-    const link = getComputedStyle(document.querySelector('a.card-link[href="#"]'));
-    const dd = getComputedStyle(document.querySelector('.fact-strip dd'));
+    const link = getComputedStyle(document.querySelector('a.card-link'));
+    const dd = getComputedStyle(document.querySelector('.stats dd'));
     const probe = document.createElement('div');
     probe.className = 'sr-only';
     document.body.append(probe);
-    probe.style.fontSize = 'var(--fs-fact)';
-    const fact = getComputedStyle(probe).fontSize;
-    probe.style.fontFamily = 'var(--font-mono)';
-    const mono = getComputedStyle(probe).fontFamily;
+    probe.style.fontSize = 'var(--fs-stat)';
+    const stat = getComputedStyle(probe).fontSize;
     probe.remove();
     return {
-      edge: `${card.borderTopWidth} ${card.borderTopStyle}`, radius: card.borderTopLeftRadius,
-      link: { h: document.querySelector('a.card-link[href="#"]').getBoundingClientRect().height, weight: link.fontWeight, deco: link.textDecorationLine },
-      dd: { size: dd.fontSize, family: dd.fontFamily, weight: dd.fontWeight }, fact, mono,
-      tiles: getComputedStyle(document.querySelector('.fact-strip')).gridTemplateColumns.split(' ').length,
+      edge: `${card.borderTopWidth} ${card.borderTopStyle}`, radius: card.borderTopLeftRadius, shadow: card.boxShadow,
+      link: { h: document.querySelector('a.card-link').getBoundingClientRect().height, weight: link.fontWeight, deco: link.textDecorationLine },
+      dd: { size: dd.fontSize, weight: dd.fontWeight }, stat,
+      arrows: document.querySelectorAll('.card-link .arrow').length,
     };
   });
   expect(s.edge).toBe('1px solid');
-  expect(s.radius).toBe('10px');
+  expect(s.radius).toBe('12px');
+  expect(s.shadow).toBe('none');
   expect(s.link.h).toBeGreaterThanOrEqual(44);
   expect(s.link.weight).toBe('600');
   expect(s.link.deco).toBe('none');
-  expect(s.dd).toEqual({ size: s.fact, family: s.mono, weight: '700' });
-  expect(s.tiles, '2 tiles per row under 768, up to 4 from 768').toBe(info.project.name.startsWith('phone') ? 2 : 4);
+  expect(s.dd).toEqual({ size: s.stat, weight: '700' });
+  expect(s.arrows).toBe(0);
   if (info.project.name === 'desktop-1440') {
-    await page.locator('a.card-link[href="#"]').hover();
-    await expect(page.locator('a.card-link[href="#"]')).toHaveCSS('text-decoration-line', 'underline');
+    await page.locator('a.card-link').first().hover();
+    await expect(page.locator('a.card-link').first()).toHaveCSS('text-decoration-line', 'underline');
   }
 });

@@ -2,7 +2,7 @@
 // in src/content.mjs; nothing here adds a number, client, tool, cause or quote.
 // The allowed-number lists of AC-8 live in test/unit/case-studies.test.mjs (the test is the oracle).
 
-export const context = 'Homekey.ai · Senior QA Engineer – AI Agent Systems · 03/2025 – present';
+export const context = 'Homekey.ai, Senior QA Engineer – AI Agent Systems, 03/2025 – present';
 export const sourceLine = 'Source: CV, Homekey.ai role. Figures as stated on the CV.';
 export const indexIntro = 'Six pieces of work from my current role. Each page says what the CV states and what it does not.';
 

@@ -7,7 +7,7 @@ for (const [w, h] of [[360, 740], [390, 844]]) {
       await page.setViewportSize({ width: w, height: h });
       await page.emulateMedia({ colorScheme: theme });
       await page.goto('/');
-      const rows = await page.locator('.tile dd').evaluateAll((els) =>
+      const rows = await page.locator('.stats dd').evaluateAll((els) =>
         els.map((el) => {
           const cs = getComputedStyle(el);
           const line = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2;

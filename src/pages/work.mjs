@@ -15,7 +15,7 @@ const cut = (s) => s.replace(/\s+/g, ' ').trim();
 
 function facts(cs) {
   if (!cs.facts.length) return '';
-  return `<dl class="facts-strip">${cs.facts.map((f) => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join('')}</dl>`;
+  return `<dl class="stats stats-4">${cs.facts.map((f) => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join('')}</dl>`;
 }
 
 const pointerHtml = (cs) => (cs.pointer ? `<p class="pointer"><a href="${esc(cs.pointer.href)}">${esc(cs.pointer.text)}</a></p>` : '');
@@ -24,8 +24,8 @@ function pager(i) {
   const prev = caseStudies[i - 1];
   const next = caseStudies[i + 1];
   const link = (cs, cls, label) =>
-    cs ? `<li class="${cls}"><a href="${url(cs)}" rel="${cls}"><span class="pager-label">${label}</span> ${esc(cs.title)}</a></li>` : '';
-  return `<nav class="pager" aria-label="Case studies"><ul>${link(prev, 'prev', '←')}${link(next, 'next', '→')}</ul></nav>`;
+    cs ? `<li class="${cls}"><a href="${url(cs)}" rel="${cls}"><small>${label}</small>${esc(cs.title)}</a></li>` : '';
+  return `<nav class="pager" aria-label="Case studies"><ul>${link(prev, 'prev', 'Previous')}${link(next, 'next', 'Next')}</ul></nav>`;
 }
 
 /** layout() options for one case study. */

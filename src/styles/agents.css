@@ -12,7 +12,7 @@
 /* Stages: a connected ordered list (a rail with numbered nodes). */
 .page-agents .stages { list-style: none; padding: 0; counter-reset: stage; }
 .page-agents .stages > li { position: relative; counter-increment: stage; padding: 0 0 var(--sp-5) calc(var(--sp-6) + var(--sp-3)); }
-.page-agents .stages > li::before { content: counter(stage); position: absolute; left: 0; top: 0; width: var(--sp-6); height: var(--sp-6); display: grid; place-items: center; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-contrast); font: 700 var(--fs-small)/1 var(--font-mono); }
+.page-agents .stages > li::before { content: counter(stage); position: absolute; left: 0; top: 0; width: var(--sp-6); height: var(--sp-6); display: grid; place-items: center; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-contrast); font: 700 var(--fs-small)/1 var(--font-sans); }
 .page-agents .stages > li::after { content: ""; position: absolute; left: calc(var(--sp-6) / 2 - 1px); top: var(--sp-6); bottom: 0; width: 2px; background: var(--rule); }
 .page-agents .stages > li:last-child { padding-bottom: 0; }
 .page-agents .stages > li:last-child::after { display: none; }
