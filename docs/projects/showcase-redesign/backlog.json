@@ -1,0 +1,151 @@
+{
+  "project": "showcase-redesign",
+  "title": "Showcase redesign: centred modern layout, site-wide navigation",
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Centred, modern showcase with site-wide navigation",
+      "goal": "At 1440 every page (/, /work/, the six case studies, /ai-agents/, 404) sits in one centred 880px frame with no side column; every page has the same compact site bar (name, Case studies, AI agents, Download CV, theme toggle) and a footer 'Back to top'; home has a sticky 'On this page' row starting with About; stat values use the body font with normal word spacing; colours, buttons, cards and stats match the approved prototype screenshots in light and dark. CSP, privacy and PDF scans, axe, no horizontal scroll and no-flash theme are unchanged, and the operator can open the local deploy from the Docker host."
+    }
+  ],
+  "slices": [
+    {
+      "id": "S01",
+      "milestone": "M1",
+      "title": "Budget test aligned with AC-23: CSS 30 KB, JS 10 KB (supersedes showcase-v2 S09 budget half)",
+      "kind": "foundation",
+      "flow": "slice",
+      "after": [],
+      "touches": [
+        "test/e2e/qa.spec.mjs"
+      ],
+      "acceptance": [
+        "test/e2e/qa.spec.mjs asserts served CSS <= 30 * 1024 and JS <= 10 * 1024 bytes; the HTML <= 60 KB assertion is unchanged (AC-20)",
+        "No file outside test/e2e/qa.spec.mjs changes; the slice log records the served CSS and JS sizes on main",
+        "bash scripts/check.sh and E2E_PORT=4174 bash scripts/e2e.sh pass with 0 failed"
+      ],
+      "verify": "grep -q '30 \\* 1024' test/e2e/qa.spec.mjs && grep -q '10 \\* 1024' test/e2e/qa.spec.mjs && ! grep -q '25 \\* 1024' test/e2e/qa.spec.mjs && bash scripts/check.sh && E2E_PORT=4174 bash scripts/e2e.sh",
+      "risk": "low"
+    },
+    {
+      "id": "S02",
+      "milestone": "M1",
+      "title": "Local deploy serves on 0.0.0.0 so the operator can open it from the Docker host",
+      "kind": "slice",
+      "flow": "slice",
+      "after": [],
+      "touches": [
+        "scripts/deploy-local.sh"
+      ],
+      "acceptance": [
+        "scripts/deploy-local.sh starts serve.mjs with --host \"${HOST:-0.0.0.0}\"; HOST=127.0.0.1 still binds loopback only (AC-21)",
+        "After bash scripts/deploy-local.sh, ss -ltn shows the port bound on 0.0.0.0, and the existing curl checks (200 + security headers for /, /work/, /ai-agents/ and the CV PDF) still pass",
+        "scripts/serve.mjs is not edited, so npm run serve, Playwright's webServer and CI keep 127.0.0.1",
+        "bash scripts/check.sh passes"
+      ],
+      "verify": "grep -q 'HOST:-0.0.0.0' scripts/deploy-local.sh && git diff --quiet origin/main -- scripts/serve.mjs && bash scripts/check.sh && bash scripts/deploy-local.sh && ss -ltn | grep -q '0.0.0.0:8080'",
+      "risk": "low"
+    },
+    {
+      "id": "S03",
+      "milestone": "M1",
+      "title": "Centred frame and site-wide navigation: site bar on every page, home 'On this page' row with About, footer Back to top",
+      "kind": "slice",
+      "flow": "slice-deep",
+      "after": [
+        "S01"
+      ],
+      "touches": [
+        "src/render/layout.mjs",
+        "src/render/page.mjs",
+        "src/pages/home.mjs",
+        "src/pages/cv.mjs",
+        "src/client/main.js",
+        "src/styles/main.css",
+        "src/styles/agents.css",
+        "src/styles/work.css",
+        "test/unit/build.test.mjs",
+        "test/e2e/site.spec.mjs",
+        "test/e2e/layout.spec.mjs"
+      ],
+      "acceptance": [
+        "Every page renders the document skeleton of architecture.md 4.2: header.site-header#top > .wrap.bar with the name, nav[aria-label=Site] (Case studies, AI agents), the CV link as .btn-cv outside the nav with its size as sr-only text, the theme toggle; main#content.wrap; footer > .wrap with a 'Back to top' link to #top. No .layout, .layout-split or .identity in markup or CSS (AC-2, AC-3, AC-6)",
+        "layout.spec.mjs: at 1440 and 1024 on /, /work/, one case study, /ai-agents/ and 404, main's left and right margins differ by <= 1px, main is <= 880px wide, and the bar's and footer's inner rows share main's left edge (+-1px); no element wider than 200px sits beside main (AC-1, AC-2)",
+        "layout.spec.mjs: the site bar's height, left edge and link positions are identical (+-1px) on those five pages at 1440; one row <= 64px tall at >= 640px, at most two rows below 640px (AC-3, AC-4)",
+        "Home has one nav[aria-label='On this page'] (About #about, AI work, Experience, Skills, Education, Contact), sticky at top 0, <= 48px tall; the hero section has id=about; scroll-spy in main.js uses the new selector and marks About current at the top (site.spec.mjs updated, not deleted) (AC-5)",
+        "layout.spec.mjs: clicking About from the page bottom and each section link leaves the target heading visible below the sticky row; below 640px the row scrolls sideways inside itself and the page scrollWidth <= innerWidth at 360 and 390 (AC-6, AC-7)",
+        "work.css and agents.css set no width, max-width or horizontal margin on main, .page-work or .page-agents; /ai-agents/ stage list follows the summary in one column and its table never scrolls sideways (AC-12, AC-13)",
+        "The header 'Download CV (PDF, N KB)' textContent and cv.spec.mjs stay green unedited; theme.spec.mjs is not edited and stays green (header static, --bg, --rule); CSP unchanged; served CSS <= 30 KB with before/after sizes in the slice log",
+        "bash scripts/check.sh and E2E_PORT=4174 bash scripts/e2e.sh pass with 0 failed; the slice log lists every changed assertion in build.test.mjs and site.spec.mjs and why"
+      ],
+      "verify": "test -f test/e2e/layout.spec.mjs && ! grep -rq 'layout-split\\|class=\"identity' src && grep -q 'On this page' src/client/main.js && git diff --quiet origin/main -- test/e2e/theme.spec.mjs && bash scripts/check.sh && E2E_PORT=4174 bash scripts/e2e.sh",
+      "risk": "high"
+    },
+    {
+      "id": "S04",
+      "milestone": "M1",
+      "title": "New colour and type tokens, buttons and CV button style in bar, hero and contact (supersedes showcase-v2 S09)",
+      "kind": "slice",
+      "flow": "slice",
+      "after": [
+        "S03"
+      ],
+      "touches": [
+        "src/styles/main.css",
+        "src/render/page.mjs",
+        "src/render/seo.mjs",
+        "test/e2e/cv.spec.mjs",
+        "test/e2e/pages.spec.mjs",
+        "test/e2e/site.spec.mjs",
+        "test/e2e/look.spec.mjs"
+      ],
+      "acceptance": [
+        "Colour tokens (light and dark, through the existing --d-* twin block), type scale, --fs-name and --r-sm follow design.md section 2; --surface-raised and --shadow-2 and their dark twins are removed; --r-md, card styles and stat styles are left for S05 (theme.spec.mjs pins them)",
+        "Buttons follow design.md 5.1: .btn, .btn-primary, .btn-outline, ghost .theme-toggle. Hero: CV .btn-primary first, Email .btn-outline, then LinkedIn and GitHub; contact CV .btn-primary; bar CV .btn-outline.btn-cv (AC-9)",
+        "look.spec.mjs: in light and dark, each CV button links to /cv/vlad-andrita-cv.pdf with download and type=application/pdf, the hero/contact labels show the real size, and border/fill contrast against --bg is >= 3:1 (AC-9)",
+        "At 360x740 and 390x844 the first viewport shows the h1, role line, 'Timisoara, Romania', the EU permit line, the header and hero 'Download CV' (AC-10); on phones the toggle may be icon-only with its accessible name still 'Theme: ...' (AC-15)",
+        "cv.spec.mjs:36,56, pages.spec.mjs:235 and site.spec.mjs:15-25 are updated (CV is the primary button, Email outlined), not deleted; theme.spec.mjs is not edited and stays green; theme-color metas follow the new --bg if it changed (seo.mjs, one line, in the log)",
+        "axe 0 serious/critical in light and dark, no horizontal scroll at 360/390/768/1440, CSP unchanged, served CSS <= 30 KB with before/after sizes in the slice log; bash scripts/check.sh and E2E_PORT=4174 bash scripts/e2e.sh pass with 0 failed"
+      ],
+      "verify": "test -f test/e2e/look.spec.mjs && ! grep -q 'shadow-2\\|surface-raised' src/styles/main.css && git diff --quiet origin/main -- test/e2e/theme.spec.mjs && bash scripts/check.sh && E2E_PORT=4174 bash scripts/e2e.sh",
+      "risk": "medium"
+    },
+    {
+      "id": "S05",
+      "milestone": "M1",
+      "title": "Stats in the body font, flat cards and case-study parts (after showcase-v2 S10, issue #27)",
+      "kind": "slice",
+      "flow": "slice",
+      "after": [
+        "S04"
+      ],
+      "touches": [
+        "src/styles/main.css",
+        "src/styles/work.css",
+        "src/styles/agents.css",
+        "src/render/page.mjs",
+        "src/pages/work.mjs",
+        "src/data/case-studies.mjs",
+        "test/unit/case-studies.test.mjs",
+        "test/unit/build.test.mjs",
+        "test/e2e/theme.spec.mjs",
+        "test/e2e/home-facts.spec.mjs",
+        "test/e2e/pages.spec.mjs",
+        "test/e2e/work.spec.mjs",
+        "test/e2e/look.spec.mjs",
+        "docs/projects/showcase-redesign/screenshots/built/**"
+      ],
+      "acceptance": [
+        "Starts only after GitHub issue #27 (showcase-v2 S10) is closed and merged: the first step runs gh issue view 27 --json state and stops if it is not CLOSED (AC-22)",
+        "Home stats and case-study fact strips are dl.stats (case studies add .stats-4), replacing .tiles/.tile, .facts-strip and the sample .fact-strip; value font-family equals body, word-spacing normal, tabular-nums, --fs-stat; home 1 per row < 480 and 2 from 480; .stats-4 2 per row < 768 and 4 from 768 (AC-8)",
+        "Cards use --r-md 12px and change only border colour on hover, no transform and no arrow span; the case-study context line uses commas; pager labels 'Previous'/'Next'; /ai-agents/ stage markers drop the mono font; --fs-fact and --fs-number are removed (AC-11, AC-19)",
+        "look.spec.mjs adds: stat value font = body font and word-spacing normal on home and a case study; no card transform with or without reduced motion; reduced motion gives 0s transitions and scroll-behavior auto (AC-8, AC-19)",
+        "theme.spec.mjs:224-270 and 310-338, home-facts.spec.mjs (.tile -> .stats), pages.spec.mjs:174 class list and case-studies.test.mjs facts-strip are updated, not deleted; theme.spec.mjs:274-308 unchanged; the slice log lists each changed assertion and why (AC-22, AC-23)",
+        "Built pages are shot at 360 and 1440, light and dark (home and one case study) into docs/projects/showcase-redesign/screenshots/built/ and compared with the approved prototype screenshots; differences are listed in the slice log (AC-11)",
+        "axe 0 serious/critical light and dark, no horizontal scroll at 360/390/768/1440, CSP unchanged, check.sh privacy and PDF scans pass, served CSS <= 30 KB with before/after sizes in the log; bash scripts/check.sh and bash scripts/e2e.sh pass with 0 failed (AC-14..AC-18, AC-20, AC-23)"
+      ],
+      "verify": "test \"$(gh issue view 27 --json state -q .state)\" = CLOSED && test -f test/e2e/look.spec.mjs && ! grep -rq 'facts-strip\\|class=\"tiles\\|fact-strip' src && ! grep -q 'fs-fact\\|fs-number' src/styles/main.css && bash scripts/check.sh && E2E_PORT=4174 bash scripts/e2e.sh",
+      "risk": "medium"
+    }
+  ]
+}
