@@ -38,7 +38,11 @@ test('all roles, skills, education and languages are present in the HTML', async
 test('no horizontal scroll and no overflowing elements', async ({ page }) => {
   await page.goto('/');
   const w = page.viewportSize().width;
-  const over = await page.evaluate((vw) => [...document.querySelectorAll('body *')].filter((el) => el.getBoundingClientRect().right > vw + 1 && getComputedStyle(el).position !== 'fixed').map((el) => el.tagName + '.' + el.className).slice(0, 5), w);
+  // Items scrolled inside the "On this page" row's own scroller are clipped by it, not overflowing (S03, AC-7);
+  // the scroller itself must still fit.
+  const over = await page.evaluate((vw) => [...document.querySelectorAll('body *')]
+    .filter((el) => el.getBoundingClientRect().right > vw + 1 && getComputedStyle(el).position !== 'fixed' && !el.closest('.section-nav ul > li'))
+    .map((el) => el.tagName + '.' + el.className).slice(0, 5), w);
   expect(over).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
@@ -175,11 +179,14 @@ test('print layout hides controls and shows bullets', async ({ page }, info) => 
   await expect(page.locator('#role-homekey .role-bullets')).toBeVisible();
 });
 
-test('scroll-spy marks the section in view in the Sections nav (v2: selector nav[aria-label="Sections"])', async ({ page }) => {
+test('scroll-spy marks the section in view in the "On this page" row, About at the top (showcase-redesign S03: selector nav[aria-label="On this page"])', async ({ page }) => {
   await page.goto('/');
-  const link = page.locator('nav[aria-label="Sections"] a[href="#skills"]');
+  const nav = page.locator('nav[aria-label="On this page"]');
+  await expect(nav.locator('a[href="#about"]')).toHaveAttribute('aria-current', 'true');
+  await expect(nav.locator('a[aria-current]')).toHaveCount(1);
+  const link = nav.locator('a[href="#skills"]');
   await page.evaluate(() => document.querySelector('#skills').scrollIntoView({ block: 'start' }));
   await expect(link).toHaveAttribute('aria-current', 'true');
-  await expect(page.locator('nav[aria-label="Sections"] a[aria-current]')).toHaveCount(1);
+  await expect(nav.locator('a[aria-current]')).toHaveCount(1);
   await expect(page.locator('header.site-header a[aria-current="true"]')).toHaveCount(0);
 });

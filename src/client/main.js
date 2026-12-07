@@ -7,8 +7,8 @@ for (const el of document.querySelectorAll('[data-js-only]')) el.hidden = false;
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
-// --- Scroll-spy: aria-current on the nav link of the section in view.
-const links = $$('nav[aria-label="Sections"] a[href^="#"]');
+// --- Scroll-spy: aria-current on the "On this page" link of the section in view (About = the hero).
+const links = $$('nav[aria-label="On this page"] a[href^="#"]');
 const sections = links.map((a) => $(a.getAttribute('href'))).filter(Boolean);
 if ('IntersectionObserver' in window && sections.length) {
   const setCurrent = (id) => {

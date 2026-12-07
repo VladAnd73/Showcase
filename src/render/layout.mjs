@@ -1,16 +1,26 @@
 // Page shell shared by every HTML page (architecture 4.2): <html>, head(), skip link,
-// one site header with the nav built from the page modules' nav(), <main>, footer.
+// one site header with the nav built from the page modules' nav(), the optional section nav,
+// <main class="wrap">, footer. The frame is only .wrap (ADR-0001): no wrapper div, nothing beside <main>.
 // Rules: no inline <script> except the JSON-LD data block, no style attributes, no handlers.
 import { esc } from '../lib.mjs';
 import { head } from './seo.mjs';
 
-/** One site-header link. aria-current="page" when it points at the page being rendered. */
+/** One site-nav link. aria-current="page" when it points at the page being rendered. */
 function navLink(item, path) {
   // `section` items (e.g. /work/) are also current on their child pages.
   const current = item.href === path || (item.section && path.startsWith(item.href)) ? ' aria-current="page"' : '';
-  const dl = item.download ? ' download' : '';
+  return `<li><a href="${esc(item.href)}"${current}>${esc(item.label)}</a></li>`;
+}
+
+/** Download arrow for the bar's CV button (comma-separated path numbers, see THEME_ICON). */
+const DL_ICON = '<svg class="dl-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12,4v11M7,10l5,5,5-5M5,20h14"/></svg>';
+
+/** A `download` nav item (the CV) as the bar's outlined button, after the nav (architecture 4.2).
+ *  `detail` is visually hidden: the label stays short, the accessible name and textContent keep the size. */
+function cvLink(item) {
   const type = item.type ? ` type="${esc(item.type)}"` : '';
-  return `<li><a href="${esc(item.href)}"${current}${dl}${type}>${esc(item.label)}</a></li>`;
+  const detail = item.detail ? `<span class="sr-only"> ${esc(item.detail)}</span>` : '';
+  return `<a class="btn btn-outline btn-cv" href="${esc(item.href)}" download${type}>${DL_ICON}${esc(item.label)}${detail}</a>`;
 }
 
 /** Theme toggle icons (design v2 §3): half circle = Auto, sun = Light, moon = Dark. CSS shows the one
@@ -26,26 +36,38 @@ const THEME_ICON = '<svg class="theme-icon" viewBox="0 0 24 24" width="20" heigh
 const themeToggle = () => `<button type="button" class="btn theme-toggle" data-theme-toggle data-js-only hidden>${THEME_ICON}<span data-theme-label>Theme: Auto</span></button>
 <span class="sr-only" role="status" data-theme-status></span>`;
 
-/** The site header: home link with the name, the site nav (module order), the theme toggle. */
+/** The site header (#top, the "Back to top" target): one framed bar with the name, the site nav
+ *  (module order), the CV button, the theme toggle. */
 export function siteHeader(ctx, path) {
   const home = path === '/' ? ' aria-current="page"' : '';
-  const items = (ctx.nav || []).map((item) => navLink(item, path)).join('');
-  return `<header class="site-header">
+  const all = ctx.nav || [];
+  const items = all.filter((i) => !i.download).map((item) => navLink(item, path)).join('');
+  const cv = all.filter((i) => i.download).map(cvLink).join('');
+  return `<header class="site-header" id="top">
+<div class="wrap bar">
 <a class="site-name" href="/"${home}>${esc(ctx.content.person.name)}</a>
-<nav aria-label="Site"><ul>${items}</ul></nav>
+<nav class="site-nav" aria-label="Site"><ul>${items}</ul></nav>
+${cv}
 ${themeToggle()}
+</div>
 </header>`;
+}
+
+/** The sticky "On this page" row (home only, architecture 4.3). */
+export function sectionNav(sections) {
+  const items = sections.map((s) => `<li><a href="#${esc(s.id)}">${esc(s.label)}</a></li>`).join('');
+  return `<nav class="section-nav" aria-label="On this page"><div class="wrap"><ul>${items}</ul></div></nav>`;
 }
 
 export function siteFooter(content) {
   const d = new Date(`${content.updated}T00:00:00Z`);
   const month = d.toLocaleString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-  return `<footer class="site-footer">
-<p>Last updated: <time datetime="${esc(content.updated)}">${esc(month)}</time></p>
+  return `<footer class="site-footer"><div class="wrap">
 <p>Personal data here is limited to the public CV: city, work permit, a public email and profile links. No cookies, no tracking.</p>
-<p><a href="/llms.txt">llms.txt</a> · <a href="/index.md">Plain-text version</a></p>
+<p>Last updated: <time datetime="${esc(content.updated)}">${esc(month)}</time></p>
+<p><a href="#top">Back to top</a> · <a href="/llms.txt">llms.txt</a> · <a href="/index.md">Plain-text version</a></p>
 <p>© ${d.getUTCFullYear()} ${esc(content.person.name)}</p>
-</footer>`;
+</div></footer>`;
 }
 
 /**
@@ -62,9 +84,9 @@ export function siteFooter(content) {
  *                                every page also gets theme-init.js (classic, before the CSS) and theme.js
  * @param {boolean} [o.noindex]   404
  * @param {string} [o.mainClass]  class on <main> for page-scoped CSS
- * @param {string} [o.before]     HTML placed before <main> in a two-column layout (home's identity column)
+ * @param {{id: string, label: string}[]} [o.sections]  in-page sections: renders the sticky "On this page" row (home)
  */
-export function layout(ctx, { path, title, description, body, jsonLd, ogType, scripts = [], noindex = false, mainClass = '', before = '' }) {
+export function layout(ctx, { path, title, description, body, jsonLd, ogType, scripts = [], noindex = false, mainClass = '', sections }) {
   const { content, siteUrl } = ctx;
   return `<!doctype html>
 <html lang="en">
@@ -74,12 +96,10 @@ ${head(content, siteUrl, { title, description, path, noindex, jsonLd, ogType, he
 <body>
 <a class="skip-link" href="#content">Skip to content</a>
 ${siteHeader(ctx, path)}
-<div class="layout${before ? ' layout-split' : ''}">
-${before}<main id="content" tabindex="-1"${mainClass ? ` class="${esc(mainClass)}"` : ''}>
+${sections ? `${sectionNav(sections)}\n` : ''}<main id="content" tabindex="-1" class="wrap${mainClass ? ` ${esc(mainClass)}` : ''}">
 ${body}
 </main>
 ${siteFooter(content)}
-</div>
 </body>
 </html>
 `;
