@@ -13,9 +13,11 @@ Milestones are release lanes; each ends in a demo.
 | **M1 — CI, multi-page site, theme, case studies** (MVP) | S01 CI on every PR → S02 multi-page shell (registry, layout, site header, generic per-page e2e) | S03 theme toggle + polish ‖ S04 `/work/` + six case studies |
 | **M1 converge (run 2)** | — | S07 fix theme.spec `.card-link` locators (blocking, test-only) |
 | **M2 — AI agents page, CV download** | — | S05 `/ai-agents/` → S06 CV PDF (last); S08 hero fact tile one line at 360/390 |
+| **M3 — M2 polish** (from M2 converge) | — | S09 CV button accent border + budget test aligned with AC-23 ‖ S10 per-page theme axe tests |
 
 **M1 demo:** open a PR and see CI run both scripts; every page has one header; Auto/Light/Dark switches without a flash and the CSP is unchanged; `/work/` and six case studies built only from the CV, linked from the home cards.
 **M2 demo:** `/ai-agents/` explains how this site was planned and built, from a dated flow-file transcription; "Download CV (PDF, N KB)" in header, hero and contact section, with a build check that fails on a phone number, date of birth or foreign email in the PDF.
+**M3 demo:** the CV button has the accent border in all three places; e2e has CSS budget headroom and no page-count timeout.
 
 ## Slices
 
@@ -29,6 +31,8 @@ Milestones are release lanes; each ends in a demo.
 | S06 | M2 | CV PDF generated at build time + PDF-text privacy check | slice | slice-deep | S05 | high |
 | S07 | M1 | Fix theme e2e: scope `.card-link` locators to the injected sample (M1 QA defect 1) | slice | slice | S04 | low |
 | S08 | M2 | Home hero fact tile stays on one line at 360/390 (M1 QA defect 2) | slice | slice | S07 | low |
+| S09 | M3 | CV button accent border; v1 budget test aligned with AC-23 (M2 converge gaps 1, 2) | slice | slice | S08 | low |
+| S10 | M3 | Theme axe check once per page, no page-count timeout (M2 converge gap 3) | slice | slice | S08 | low |
 
 ## Waves and critical path (from `swary-backlog validate --all`)
 
@@ -99,6 +103,8 @@ Every slice's verify ends in `bash scripts/check.sh && bash scripts/e2e.sh` (S02
 - **D7 S06 may touch `ci.yml`.** Only to keep Node 22 if `engines.node >=22.13` needs it; S01 is long merged by then, so no overlap.
 - **D8 Spec tables are the fact oracle.** S04 and S05 content comes only from spec 5.3 and 6.x; S05 re-reads the flow files when it runs and records differences in its slice log, updating page, test and spec table together.
 - **D9 M1 converge: S07 blocking in M1, S08 in M2.** M1 QA found e2e.sh red on main (two theme.spec tests, ambiguous `.card-link` after S03 ‖ S04 merged) and a cosmetic wrap at 390. The test fix is the only thing between M1 and its goal, so it is its own one-file slice in M1; the wrap is polish and goes to M2. Waves after converge: 1 S01, 2 S02, 3 S03 S04, 4 S05 S07, 5 S06 S08; critical path still 5. See `milestones/M1-review.md`.
+
+- **D10 M2 converge: M2 met, M3 polish.** QA passed with no defects; the goal is met on fresh main. Converge found three non-blocking gaps: the v1 `qa.spec.mjs` CSS budget (25 KB) is stricter than AC-23 (30 KB) and leaves 15 bytes of headroom; the CV button lacks design.md's accent border; the AC-14 axe test timeout grows with the page count. S09 (budget + accent, one slice because the style needs the headroom) and S10 (test-only) go to a new M3 and run in one wave. Waves: … 5 S06 S08, 6 S09 S10; critical path 6. See `milestones/M2-review.md`.
 
 ## Logs
 
