@@ -10,20 +10,24 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 // --- Scroll-spy: aria-current on the "On this page" link of the section in view (About = the hero).
 const links = $$('nav[aria-label="On this page"] a[href^="#"]');
 const sections = links.map((a) => $(a.getAttribute('href'))).filter(Boolean);
-if ('IntersectionObserver' in window && sections.length) {
-  const setCurrent = (id) => {
+if (sections.length) {
+  let current;
+  const update = () => {
+    // At the bottom the last section (Contact) is current: it is too short to reach the top band.
+    const bottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+    let id = sections[0].id;
+    for (const s of sections) if (s.getBoundingClientRect().top <= innerHeight * 0.3) id = s.id;
+    if (bottom) id = sections[sections.length - 1].id;
+    if (id === current) return;
+    current = id;
     for (const a of links) {
       if (a.getAttribute('href') === `#${id}`) a.setAttribute('aria-current', 'true');
       else a.removeAttribute('aria-current');
     }
   };
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const e of entries) if (e.isIntersecting) setCurrent(e.target.id);
-    },
-    { rootMargin: '-30% 0px -65% 0px' },
-  );
-  for (const s of sections) io.observe(s);
+  addEventListener('scroll', update, { passive: true });
+  addEventListener('resize', update);
+  update();
 }
 
 // --- Filter by tool + compact view.
