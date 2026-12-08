@@ -142,3 +142,51 @@ for (const scheme of ['light', 'dark']) {
     await ctx.close();
   });
 }
+
+// S07: case-study body and footer follow design 4.3 / 5.7 (spec AC-11, AC-6).
+test('AC-11: case-study prose is <= 720px wide at 1440, h2 is 22px, Not published is a plain note box', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/work/slack-assistant/');
+  const s = await page.evaluate(() => {
+    const cs = (sel) => getComputedStyle(document.querySelector(sel));
+    return {
+      p: document.querySelector('section p').getBoundingClientRect().width,
+      source: document.querySelector('.source').getBoundingClientRect().width,
+      h2: cs('section h2').fontSize,
+      np: cs('.not-published'), npBorder: cs('.not-published').borderLeftWidth, npRadius: cs('.not-published').borderTopLeftRadius,
+      npBg: cs('.not-published').backgroundColor, surface2: (() => { const e = document.createElement('i'); e.style.background = 'var(--surface-2)'; document.body.append(e); const c = getComputedStyle(e).backgroundColor; e.remove(); return c; })(),
+      transform: cs('.not-published h2').textTransform,
+    };
+  });
+  expect(s.p).toBeLessThanOrEqual(720);
+  expect(s.source).toBeLessThanOrEqual(720);
+  expect(s.h2).toBe('22px');
+  expect(s.npBorder).toBe('0px');
+  expect(s.transform).toBe('none');
+  expect(s.npRadius).toBe('12px');
+  expect(s.npBg).toBe(s.surface2);
+});
+
+test('AC-11/AC-6: footer link group ends at the right edge of main at 1440 on /, /work/ and a case study; no middle dots', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const path of ['/', '/work/', '/work/slack-assistant/']) {
+    await page.goto(path);
+    const e = await page.evaluate(() => ({
+      main: document.querySelector('main').getBoundingClientRect().right,
+      links: document.querySelector('.site-footer .foot-links').getBoundingClientRect().right,
+      linkLeft: document.querySelector('.site-footer .foot-links').getBoundingClientRect().left,
+      textRight: document.querySelector('.site-footer .foot-left').getBoundingClientRect().right,
+      text: document.querySelector('.site-footer').textContent,
+    }));
+    expect(Math.abs(e.links - e.main), `${path} footer links right edge`).toBeLessThanOrEqual(1);
+    expect(e.textRight, `${path} left block sits left of links`).toBeLessThan(e.linkLeft);
+    expect(e.text).not.toContain('·');
+  }
+});
+
+test('AC-11: footer stacks on phones', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/');
+  const e = await page.evaluate(() => ({ l: document.querySelector('.foot-left').getBoundingClientRect().bottom, r: document.querySelector('.foot-right').getBoundingClientRect().top }));
+  expect(e.r).toBeGreaterThanOrEqual(e.l);
+});

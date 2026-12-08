@@ -210,6 +210,14 @@ h1 { font-size: var(--fs-h1); font-weight: 750; letter-spacing: -0.025em; line-h
 .site-footer { color: var(--text-muted); font-size: var(--fs-small); }
 .site-footer .wrap { padding: var(--sp-5) 0 var(--sp-7); border-top: 1px solid var(--rule); }
 .site-footer p + p { margin-top: var(--sp-1); }
+.site-footer .foot-links { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); }
+.site-footer .foot-links a { display: inline-flex; align-items: center; min-height: var(--tap); }
+@media (min-width: 768px) {
+  .site-footer .wrap { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sp-5); }
+  .site-footer .foot-left { max-width: 46ch; }
+  .site-footer .foot-right { text-align: right; flex: none; }
+  .site-footer .foot-links { justify-content: flex-end; }
+}
 .site-footer a { color: var(--accent); }
 
 @media (min-width: 768px) {

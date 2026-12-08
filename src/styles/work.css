@@ -8,10 +8,11 @@
 .page-work .lead-in { margin-top: var(--sp-3); color: var(--text-muted); }
 .page-work section { margin-top: var(--sp-6); }
 .page-work section p + p { margin-top: var(--sp-3); }
-.page-work h2 { margin-bottom: var(--sp-3); }
+.page-work section, .page-work .source { max-width: var(--w-prose); }
+.page-work section h2 { font-size: 1.375rem; margin-bottom: var(--sp-3); }
 
-.page-work .not-published { background: var(--note-bg); border-left: 3px solid var(--border); border-radius: var(--r-sm); padding: var(--sp-3) var(--sp-4); }
-.page-work .not-published h2 { font-size: var(--fs-small); color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: var(--sp-1); }
+.page-work .not-published { background: var(--surface-2); border-radius: var(--r-md); padding: var(--sp-4) var(--sp-5); }
+.page-work .not-published h2 { font-size: var(--fs-small); font-weight: 600; color: var(--text-muted); margin-bottom: var(--sp-1); }
 
 .page-work .study-foot { margin-top: var(--sp-6); padding-top: var(--sp-4); border-top: 1px solid var(--rule); }
 .page-work .source { color: var(--text-muted); }
