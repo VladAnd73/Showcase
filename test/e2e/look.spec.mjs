@@ -111,3 +111,34 @@ test('AC-11: case-study context uses commas and the pager says Previous / Next',
   await expect(page.locator('.pager small')).toHaveText(['Previous', 'Next']);
   await expect(page.locator('.card-link .arrow, a[href^="/work/"] .arrow')).toHaveCount(0);
 });
+
+// S06: site bar and hero facts follow design 4.1 / 5.4 (spec AC-3, AC-11).
+for (const scheme of ['light', 'dark']) {
+  test(`AC-11: hero facts have a CSS accent tick, no middle dot; bar links use body colour; home name has no underline (${scheme})`, async ({ browser, baseURL }, info) => {
+    const ctx = await browser.newContext({ ...info.project.use, colorScheme: scheme, baseURL });
+    const page = await ctx.newPage();
+    await page.goto('/');
+    const s = await page.evaluate(() => {
+      const accent = getComputedStyle(document.querySelector('.btn-primary')).backgroundColor;
+      const facts = [...document.querySelectorAll('.facts li')].map((li) => { const b = getComputedStyle(li, '::before'); return { content: b.content, border: b.borderRightStyle, color: b.borderRightColor, width: b.borderRightWidth }; });
+      return {
+        accent, facts, text: document.querySelector('.facts').textContent,
+        body: getComputedStyle(document.body).color,
+        nav: [...document.querySelectorAll('.site-nav a')].map((a) => getComputedStyle(a).color),
+        name: getComputedStyle(document.querySelector('.site-name')).textDecorationLine,
+      };
+    });
+    expect(s.facts.length).toBeGreaterThan(0);
+    for (const f of s.facts) {
+      expect(f.border).not.toBe('none');
+      expect(f.width).toBe('2px');
+      expect(f.color).toBe(s.accent);
+      expect(f.content).not.toContain('·');
+    }
+    expect(s.text).not.toContain('·');
+    expect(s.nav.length).toBeGreaterThan(0);
+    for (const c of s.nav) expect(c).toBe(s.body);
+    expect(s.name).toBe('none');
+    await ctx.close();
+  });
+}
