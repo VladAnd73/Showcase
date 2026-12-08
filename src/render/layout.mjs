@@ -63,10 +63,10 @@ export function siteFooter(content) {
   const d = new Date(`${content.updated}T00:00:00Z`);
   const month = d.toLocaleString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   return `<footer class="site-footer"><div class="wrap">
-<p>Personal data here is limited to the public CV: city, work permit, a public email and profile links. No cookies, no tracking.</p>
-<p>Last updated: <time datetime="${esc(content.updated)}">${esc(month)}</time></p>
-<p><a href="#top">Back to top</a> · <a href="/llms.txt">llms.txt</a> · <a href="/index.md">Plain-text version</a></p>
-<p>© ${d.getUTCFullYear()} ${esc(content.person.name)}</p>
+<div class="foot-left"><p>Personal data here is limited to the public CV: city, work permit, a public email and profile links. No cookies, no tracking.</p>
+<p>Last updated: <time datetime="${esc(content.updated)}">${esc(month)}</time></p></div>
+<div class="foot-right"><p class="foot-links"><a href="#top">Back to top</a><a href="/llms.txt">llms.txt</a><a href="/index.md">Plain-text version</a></p>
+<p>© ${d.getUTCFullYear()} ${esc(content.person.name)}</p></div>
 </div></footer>`;
 }
 
