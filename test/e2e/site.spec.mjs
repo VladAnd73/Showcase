@@ -196,15 +196,15 @@ test('scroll-spy marks Contact at the bottom, other links their section, About a
   await page.goto('/');
   const nav = page.locator('nav[aria-label="On this page"]');
   const hrefs = await nav.locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(nav.locator('a[href="#contact"]')).toHaveAttribute('aria-current', 'true');
+  await expect(nav.locator('a[aria-current]')).toHaveCount(1);
   for (const href of hrefs) {
     await nav.locator(`a[href="${href}"]`).click();
     await expect(nav.locator(`a[href="${href}"]`)).toHaveAttribute('aria-current', 'true');
     await expect(nav.locator('a[aria-current]')).toHaveCount(1);
   }
   expect(hrefs).toContain('#contact');
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await expect(nav.locator('a[href="#contact"]')).toHaveAttribute('aria-current', 'true');
-  await expect(nav.locator('a[aria-current]')).toHaveCount(1);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(nav.locator('a[href="#about"]')).toHaveAttribute('aria-current', 'true');
   await expect(nav.locator('a[aria-current]')).toHaveCount(1);

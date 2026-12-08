@@ -12,12 +12,13 @@ const links = $$('nav[aria-label="On this page"] a[href^="#"]');
 const sections = links.map((a) => $(a.getAttribute('href'))).filter(Boolean);
 if (sections.length) {
   let current;
+  let clicked; // link just clicked: the bottom of the page can't scroll the last few sections to the top band
   const update = () => {
     // At the bottom the last section (Contact) is current: it is too short to reach the top band.
     const bottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
     let id = sections[0].id;
     for (const s of sections) if (s.getBoundingClientRect().top <= innerHeight * 0.3) id = s.id;
-    if (bottom) id = sections[sections.length - 1].id;
+    if (bottom) id = clicked || sections[sections.length - 1].id;
     if (id === current) return;
     current = id;
     for (const a of links) {
@@ -25,6 +26,8 @@ if (sections.length) {
       else a.removeAttribute('aria-current');
     }
   };
+  for (const ev of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(ev, () => (clicked = ''), { passive: true, capture: true });
+  for (const a of links) a.addEventListener('click', () => (clicked = a.getAttribute('href').slice(1)));
   addEventListener('scroll', update, { passive: true });
   addEventListener('resize', update);
   update();
