@@ -146,6 +146,76 @@
       ],
       "verify": "test \"$(gh issue view 27 --json state -q .state)\" = CLOSED && test -f test/e2e/look.spec.mjs && ! grep -rq 'facts-strip\\|class=\"tiles\\|fact-strip' src && ! grep -q 'fs-fact\\|fs-number' src/styles/main.css && bash scripts/check.sh && E2E_PORT=4174 bash scripts/e2e.sh",
       "risk": "medium"
+    },
+    {
+      "id": "S06",
+      "milestone": "M1",
+      "title": "Site bar and hero facts follow design.md: text-coloured bar links, ghost toggle, CSS ticks instead of dots (M1 QA defect 1)",
+      "kind": "slice",
+      "flow": "slice",
+      "after": [],
+      "touches": [
+        "src/styles/main.css",
+        "test/e2e/look.spec.mjs"
+      ],
+      "acceptance": [
+        "Hero facts (ul.facts) show a CSS-drawn accent tick (rotated L of two 2px borders, design.md 5.4) before each item, gap 24px, and no middle-dot separator; on phones they wrap to a column (AC-11)",
+        "Site bar follows design.md 4.1: nav links and the name use --text at 500/700 (not --accent); the name has no underline on /, hover --accent; the current page link keeps the 2px --accent underline, offset 8px; the theme toggle is ghost with --fs-small 500 text as in screenshots/*-1440-*.png (AC-3, AC-11)",
+        "look.spec.mjs adds, in light and dark: each .facts li has a ::before with a non-none border in the accent colour and no middle dot is rendered between the facts; .site-nav a colour equals body colour; the home name link has text-decoration-line none (AC-11)",
+        "Built home at 1440 and 360, light and dark, is shot and compared by eye with screenshots/home-*.png; remaining differences listed in the slice log",
+        "theme.spec.mjs and layout.spec.mjs are not edited and stay green; axe 0 serious/critical light and dark; CSP unchanged; served CSS <= 30 KB with before/after sizes in the log; bash scripts/check.sh and E2E_PORT=4174 bash scripts/e2e.sh pass with 0 failed"
+      ],
+      "verify": "git diff --quiet origin/main -- test/e2e/theme.spec.mjs test/e2e/layout.spec.mjs && ! grep -q 'content: \"·\"' src/styles/main.css && grep -q 'facts li' test/e2e/look.spec.mjs && grep -q '::before' test/e2e/look.spec.mjs && bash scripts/check.sh && E2E_PORT=4174 bash scripts/e2e.sh",
+      "risk": "low"
+    },
+    {
+      "id": "S07",
+      "milestone": "M1",
+      "title": "Case-study body and footer follow design.md: 68ch prose, smaller h2, plain Not published note, two-sided footer (AC-11 gaps left in S05 log)",
+      "kind": "slice",
+      "flow": "slice",
+      "after": [
+        "S06"
+      ],
+      "touches": [
+        "src/styles/main.css",
+        "src/styles/work.css",
+        "src/render/layout.mjs",
+        "src/pages/work.mjs",
+        "test/e2e/look.spec.mjs",
+        "test/e2e/work.spec.mjs",
+        "test/unit/build.test.mjs"
+      ],
+      "acceptance": [
+        "Case-study Problem/Approach/Result paragraphs and the source line sit in a max-width var(--w-prose) column; section h2 uses the h2 size of the approved case-study screenshot, not the h1-like size today (design.md 5.7, AC-11)",
+        "'Not published' is a --surface-2 note box with --r-md, no left border rule and a sentence-case label (no text-transform uppercase), as in screenshots/case-study-*.png (design.md 5.7)",
+        "Footer on every page follows design.md 4.3: hairline above, frame-aligned; from 768px the privacy line and Last updated on the left, Back to top, llms.txt, Plain-text version and the copyright on the right; stacked on phones; no middle-dot separators between footer links; Back to top still links to #top (AC-6)",
+        "look.spec.mjs or work.spec.mjs add: case-study paragraph width <= 720px at 1440; .not-published border-left-width 0 and text-transform none; at 1440 the right edge of the footer link group equals the right edge of main (+-1px) on /, /work/ and a case study; existing footer and work assertions are updated, not deleted, each change listed in the slice log",
+        "Built case study at 1440 and 360, light and dark, shot and compared by eye with screenshots/case-study-*.png; remaining differences listed in the slice log",
+        "theme.spec.mjs and layout.spec.mjs are not edited and stay green; axe 0 serious/critical light and dark; no horizontal scroll at 360/390/768/1440; CSP unchanged; served CSS <= 30 KB with before/after sizes in the log; bash scripts/check.sh and E2E_PORT=4174 bash scripts/e2e.sh pass with 0 failed"
+      ],
+      "verify": "git diff --quiet origin/main -- test/e2e/theme.spec.mjs test/e2e/layout.spec.mjs && ! grep -q 'text-transform: uppercase' src/styles/work.css && ! grep -q '</a> · <a' src/render/layout.mjs && bash scripts/check.sh && E2E_PORT=4174 bash scripts/e2e.sh",
+      "risk": "medium"
+    },
+    {
+      "id": "S08",
+      "milestone": "M1",
+      "title": "Scroll-spy marks the last section (Contact) current when the page is scrolled to the bottom (M1 QA defect 2)",
+      "kind": "slice",
+      "flow": "slice",
+      "after": [],
+      "touches": [
+        "src/client/main.js",
+        "test/e2e/site.spec.mjs"
+      ],
+      "acceptance": [
+        "On / at 1440x900 and 390x844, clicking Contact in the 'On this page' row (or scrolling to the bottom) gives the Contact link aria-current=true and no other link has it; scrolling back to the top marks About again (AC-5)",
+        "Clicking every other section link still marks that section current (existing site.spec.mjs scroll-spy assertions kept, new ones added)",
+        "Served JS <= 10 KB with before/after sizes in the slice log; CSP unchanged; no inline script",
+        "bash scripts/check.sh and E2E_PORT=4174 bash scripts/e2e.sh pass with 0 failed"
+      ],
+      "verify": "grep -q 'Contact' test/e2e/site.spec.mjs && bash scripts/check.sh && E2E_PORT=4174 bash scripts/e2e.sh",
+      "risk": "low"
     }
   ]
 }

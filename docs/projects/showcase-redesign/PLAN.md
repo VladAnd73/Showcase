@@ -104,3 +104,26 @@ Every slice's verify ends in `bash scripts/check.sh && E2E_PORT=4174 bash script
 ## Logs
 
 Each slice adds `log/<SLICE-ID>.md` when merged (`log/.gitkeep` holds the folder).
+
+## M1 converge (run 1, 2026-12-07)
+
+QA passed with two minor defects; converge found AC-11 not met (bar, hero facts, case-study body, note box, footer differ from design.md and the approved screenshots). Three slices added to M1, see `milestones/M1-review.md`:
+
+| ID | Title | After | Risk |
+|----|-------|-------|------|
+| S06 | Site bar and hero facts follow design.md (ticks, text-coloured links, ghost toggle) | — | low |
+| S07 | Case-study body and footer follow design.md (68ch, h2, note box, two-sided footer) | S06 | medium |
+| S08 | Scroll-spy marks Contact at the page bottom | — | low |
+
+Story map, M1 lane after converge: … → S05 → **S06 ‖ S08 → S07**.
+
+Waves (`swary-backlog validate --all`): wave 1 S01, S02, S06, S08; wave 2 S03, S07; wave 3 S04; wave 4 S05 (S01-S05 merged; remaining order S06 ‖ S08, then S07).
+
+Coverage additions: AC-5 → S08; AC-11 → S06, S07; AC-3 → S06; AC-6 (footer) → S07.
+
+### Decision log (converge)
+
+- **D8 Unmet design.md parts are blocking.** AC-11 is an M1 criterion and the operator approves the look by the screenshots; the bar, hero facts, case-study body and footer do not match. So S06/S07 stay in M1 rather than a later milestone.
+- **D9 Scroll-spy Contact miss is in M1.** AC-5 says the item of the visible section is current; at the page bottom Contact is visible but not marked. One small JS slice, parallel to S06.
+- **D10 S07 after S06.** Both change `main.css`; S06 is the smaller one and fixes the QA-reported defect, so it goes first.
+- **D11 S02 verified without `ss`.** `ss` is not installed on the host; converge confirmed the 0.0.0.0:8080 listener via `/proc/net/tcp` after `deploy-local.sh`. No new slice.
