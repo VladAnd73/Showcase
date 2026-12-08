@@ -191,3 +191,21 @@ test('scroll-spy marks the section in view in the "On this page" row, About at t
   await expect(nav.locator('a[aria-current]')).toHaveCount(1);
   await expect(page.locator('header.site-header a[aria-current="true"]')).toHaveCount(0);
 });
+
+test('scroll-spy marks Contact at the bottom, other links their section, About again at the top (M1 QA defect 2, AC-5)', async ({ page }) => {
+  await page.goto('/');
+  const nav = page.locator('nav[aria-label="On this page"]');
+  const hrefs = await nav.locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(nav.locator('a[href="#contact"]')).toHaveAttribute('aria-current', 'true');
+  await expect(nav.locator('a[aria-current]')).toHaveCount(1);
+  for (const href of hrefs) {
+    await nav.locator(`a[href="${href}"]`).click();
+    await expect(nav.locator(`a[href="${href}"]`)).toHaveAttribute('aria-current', 'true');
+    await expect(nav.locator('a[aria-current]')).toHaveCount(1);
+  }
+  expect(hrefs).toContain('#contact');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(nav.locator('a[href="#about"]')).toHaveAttribute('aria-current', 'true');
+  await expect(nav.locator('a[aria-current]')).toHaveCount(1);
+});
